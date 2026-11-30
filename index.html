@@ -71,55 +71,130 @@
   input, select, textarea { min-width: 0; }
   button { max-width: 100%; overflow-wrap: anywhere; }
 
-  /* As tabelas continuam como tabelas, com cabeçalho e colunas.
-     A rolagem fica restrita à tabela, sem deslocar a página inteira. */
+  /* Tabelas compactas no celular: todos os dados aparecem sem rolagem lateral. */
   .table-wrap {
     display: block;
     width: 100%;
     max-width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
+    overflow: visible;
   }
-  .table-wrap table {
-    display: table;
-    width: max-content;
-    min-width: 680px;
-    table-layout: auto;
-    border-collapse: collapse;
+  .table-wrap table,
+  .table-wrap thead,
+  .table-wrap tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
   }
-  .table-wrap thead { display: table-header-group; }
-  .table-wrap tbody { display: table-row-group; width: auto; }
+  .table-wrap thead { display: none; }
+  .table-wrap tbody { display: grid; gap: 9px; }
   .table-wrap tr {
-    display: table-row;
-    width: auto;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 8px;
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
   }
-  .table-wrap th,
   .table-wrap td {
-    display: table-cell;
-    padding: 8px 7px;
-    font-size: 11px;
-    white-space: normal;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    padding: 7px 2px;
+    border-bottom: 1px solid #f0ede7;
+    font-size: 12px;
+    line-height: 1.25;
     overflow-wrap: anywhere;
-    vertical-align: middle;
-    border-bottom: 1px solid var(--line);
+    white-space: normal;
   }
-  .table-wrap th {
-    font-size: 10px;
-    white-space: nowrap;
+  .table-wrap td::before {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--muted);
+    font-size: 9px;
+    line-height: 1.2;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .2px;
   }
-  .table-wrap td::before { content: none; }
+
+  /* Pacientes: três colunas compactas com identificação de cada informação. */
+  #patientRows td:nth-child(1)::before { content: "Nome"; }
+  #patientRows td:nth-child(2)::before { content: "Telefone"; }
+  #patientRows td:nth-child(3)::before { content: "Cobrança"; }
+  #patientRows td:nth-child(4)::before { content: "Valor"; }
+  #patientRows td:nth-child(5)::before { content: "Pacote"; }
+  #patientRows td:nth-child(6)::before { content: "Realizadas"; }
+  #patientRows td:nth-child(7)::before { content: "Restantes"; }
+  #patientRows td:nth-child(8)::before { content: "Em aberto"; }
+  #patientRows td:nth-child(9)::before { content: "Ações"; }
+  #patientRows td:nth-child(1) { grid-column: span 2; }
+  #patientRows td:nth-child(7) { min-width: 0; }
+  #patientRows td:nth-child(9) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    border-bottom: 0;
+  }
+
+  /* Sessões e financeiro usam o mesmo padrão compacto. */
+  #sessionRows td:nth-child(1)::before { content: "Data"; }
+  #sessionRows td:nth-child(2)::before { content: "Paciente"; }
+  #sessionRows td:nth-child(3)::before { content: "Descrição"; }
+  #sessionRows td:nth-child(4)::before { content: "Status"; }
+  #sessionRows td:nth-child(5)::before { content: "Ações"; }
+  #sessionRows td:nth-child(2) { grid-column: span 2; }
+  #sessionRows td:nth-child(5) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: flex-end;
+    border-bottom: 0;
+  }
+  #payRows td:nth-child(1)::before { content: "Data"; }
+  #payRows td:nth-child(2)::before { content: "Paciente"; }
+  #payRows td:nth-child(3)::before { content: "Descrição"; }
+  #payRows td:nth-child(4)::before { content: "Forma"; }
+  #payRows td:nth-child(5)::before { content: "Status"; }
+  #payRows td:nth-child(6)::before { content: "Valor"; }
+  #payRows td:nth-child(7)::before { content: "Recibo"; }
+  #payRows td:nth-child(2),
+  #payRows td:nth-child(3) { grid-column: span 2; }
+  #payRows td:nth-child(7) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: flex-end;
+    border-bottom: 0;
+  }
+
+  /* Recovery também fica totalmente visível. */
+  #recoveryRows td:nth-child(1)::before { content: "Data"; }
+  #recoveryRows td:nth-child(2)::before { content: "Nome"; }
+  #recoveryRows td:nth-child(3)::before { content: "Valor"; }
+  #recoveryRows td:nth-child(4)::before { content: "Pagamento"; }
+  #recoveryRows td:nth-child(5)::before { content: "Status"; }
+  #recoveryRows td:nth-child(6)::before { content: "Ações"; }
+  #recoveryRows td:nth-child(2) { grid-column: span 2; }
+  #recoveryRows td:nth-child(6) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: flex-end;
+    gap: 6px;
+    border-bottom: 0;
+  }
+
   .table-wrap td[colspan] {
-    display: table-cell;
+    display: block;
+    grid-column: 1 / -1;
     text-align: center;
+    border: 0;
   }
+  .table-wrap td[colspan]::before { content: none; }
   .table-wrap td button {
-    padding: 5px 7px;
+    padding: 6px 8px;
     font-size: 10px;
     white-space: nowrap;
   }
