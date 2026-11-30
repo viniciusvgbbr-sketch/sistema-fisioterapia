@@ -329,7 +329,7 @@ async function loadData(){
  render();
 }let financeChartInstance=null;
 
-function renderFinanceChart(){
+function renderFinanceChart(totalAReceber=0){
  const canvas=$('financeChart');
  if(!canvas||typeof Chart==='undefined')return;
 
@@ -344,12 +344,24 @@ function renderFinanceChart(){
  }
 
  const movimentos=[...data.payments,...data.recoveries];
+ const normalizarStatus=v=>String(v||'').trim().toLocaleLowerCase('pt-BR');
  const recebido=meses.map(m=>movimentos
-  .filter(p=>String(p.date||'').startsWith(m.chave)&&p.status==='Recebido')
+  .filter(p=>String(p.date||'').startsWith(m.chave)&&normalizarStatus(p.status)==='recebido')
   .reduce((s,p)=>s+Number(p.value||0),0));
+
+ // Pendências registradas são exibidas no mês do lançamento.
+ // O saldo restante calculado pelo sistema é somado ao mês atual,
+ // pois esse saldo não possui uma data individual de vencimento no cadastro.
  const pendente=meses.map(m=>movimentos
-  .filter(p=>String(p.date||'').startsWith(m.chave)&&p.status==='Pendente')
+  .filter(p=>String(p.date||'').startsWith(m.chave)&&normalizarStatus(p.status)==='pendente')
   .reduce((s,p)=>s+Number(p.value||0),0));
+ const totalPendenteRegistrado=movimentos
+  .filter(p=>normalizarStatus(p.status)==='pendente')
+  .reduce((s,p)=>s+Number(p.value||0),0);
+ const saldoEmAberto=Math.max(0,Number(totalAReceber||0)-totalPendenteRegistrado);
+ const indiceMesAtual=meses.findIndex(m=>m.chave===
+   (agora.getFullYear()+'-'+String(agora.getMonth()+1).padStart(2,'0')));
+ if(indiceMesAtual>=0)pendente[indiceMesAtual]+=saldoEmAberto;
 
  if(financeChartInstance)financeChartInstance.destroy();
 
@@ -568,7 +580,7 @@ $('recoveryRows').innerHTML=data.recoveries.map(r=>`<tr>
 <button class="smallbtn secondary" onclick="recoveryReceipt('${r.id}')">PDF / imprimir</button>
 <button class="smallbtn secondary" onclick="delItem('recoveries','${r.id}')">Excluir</button>
 </td>
-</tr>`).join('')||'<tr><td colspan="6" class="empty">Nenhum atendimento Recovery registrado.</td></tr>';renderFinanceChart();
+</tr>`).join('')||'<tr><td colspan="6" class="empty">Nenhum atendimento Recovery registrado.</td></tr>';renderFinanceChart(totalAReceber);
 }
 
 async function startApp(){user=(await sb.auth.getUser()).data.user;if(!user){$('loginView').style.display='grid';$('app').style.display='none';return}try{await loadData();$('loginView').style.display='none';$('app').style.display='block'}catch(e){alert('Não foi possível carregar os dados: '+e.message)}}
