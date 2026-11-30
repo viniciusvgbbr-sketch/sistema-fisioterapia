@@ -203,6 +203,10 @@
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+
+#financeChart { display:block; width:100% !important; }
+.finance-chart-panel { background:linear-gradient(180deg,#fff 0%,#fdfcf9 100%); }
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -235,7 +239,7 @@
 <section id="financePage" class="hidden">
 <div class="panel"><h3>Registrar pagamento</h3><form id="payForm" class="formgrid"><div><label>Paciente *</label><select id="payPatient" required></select></div><div><label>Data do pagamento</label><input id="payDate" type="date" required></div><div><label>Valor (R$) *</label><input id="payValue" type="number" min=".01" step=".01" required></div><div><label>Forma de pagamento</label><select id="payMethod"><option>PIX</option><option>Dinheiro</option><option>Cartão de débito</option><option>Cartão de crédito</option><option>Transferência</option><option>Outro</option></select></div><div><label>Referente a</label><input id="payDesc" placeholder="Sessão, pacote ou mensalidade"></div><div><label>Situação</label><select id="payStatus"><option>Recebido</option><option>Pendente</option></select></div><div class="wide"><button>Registrar pagamento</button></div></form><div id="payError" class="error"></div></div>
 
-<div class="panel">
+<div class="panel finance-chart-panel">
 <h3>Desempenho financeiro — últimos 6 meses</h3>
 <div style="width:100%;height:320px;position:relative;">
 <canvas id="financeChart"></canvas>
@@ -331,35 +335,105 @@ function renderFinanceChart(){
 
  const agora=new Date();
  const meses=[];
+ const nomesMeses=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 
  for(let i=5;i>=0;i--){
   const d=new Date(agora.getFullYear(),agora.getMonth()-i,1);
   const chave=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-  meses.push({
-   chave,
-   nome:d.toLocaleDateString('pt-BR',{month:'short'})
-  });
+  meses.push({chave,nome:nomesMeses[d.getMonth()]});
  }
 
-const recebido=meses.map(m=>[...data.payments,...data.recoveries].filter(p=>p.date.startsWith(m.chave)&&p.status==='Recebido').reduce((s,p)=>s+Number(p.value||0),0));
-
- const pendente=meses.map(m=>[...data.payments,...data.recoveries].filter(p=>p.date.startsWith(m.chave)&&p.status==='Pendente').reduce((s,p)=>s+Number(p.value||0),0));
+ const movimentos=[...data.payments,...data.recoveries];
+ const recebido=meses.map(m=>movimentos
+  .filter(p=>String(p.date||'').startsWith(m.chave)&&p.status==='Recebido')
+  .reduce((s,p)=>s+Number(p.value||0),0));
+ const pendente=meses.map(m=>movimentos
+  .filter(p=>String(p.date||'').startsWith(m.chave)&&p.status==='Pendente')
+  .reduce((s,p)=>s+Number(p.value||0),0));
 
  if(financeChartInstance)financeChartInstance.destroy();
+
+ const moeda=v=>Number(v||0).toLocaleString('pt-BR',{
+  style:'currency',currency:'BRL',maximumFractionDigits:0
+ });
 
  financeChartInstance=new Chart(canvas,{
   type:'bar',
   data:{
    labels:meses.map(m=>m.nome),
    datasets:[
-    {label:'Recebido',data:recebido,backgroundColor:'#c5a15a'},
-    {label:'Pendente',data:pendente,backgroundColor:'#777'}
+    {
+     label:'Recebido',
+     data:recebido,
+     backgroundColor:'#c5a15a',
+     hoverBackgroundColor:'#a9853f',
+     borderRadius:7,
+     borderSkipped:false,
+     maxBarThickness:25,
+     categoryPercentage:.66,
+     barPercentage:.82
+    },
+    {
+     label:'Pendente',
+     data:pendente,
+     backgroundColor:'#d9d6cf',
+     hoverBackgroundColor:'#aaa59a',
+     borderRadius:7,
+     borderSkipped:false,
+     maxBarThickness:25,
+     categoryPercentage:.66,
+     barPercentage:.82
+    }
    ]
   },
   options:{
    responsive:true,
    maintainAspectRatio:false,
-   scales:{y:{beginAtZero:true}}
+   interaction:{mode:'index',intersect:false},
+   layout:{padding:{top:8,right:8,bottom:2,left:2}},
+   plugins:{
+    legend:{
+     position:'top',
+     align:'start',
+     labels:{
+      usePointStyle:true,
+      pointStyle:'circle',
+      boxWidth:8,
+      boxHeight:8,
+      padding:18,
+      color:'#5f5a50',
+      font:{size:11,weight:'600'}
+     }
+    },
+    tooltip:{
+     backgroundColor:'#191919',
+     titleColor:'#fff',
+     bodyColor:'#f4f0e8',
+     padding:11,
+     cornerRadius:9,
+     displayColors:true,
+     callbacks:{label:ctx=>' '+ctx.dataset.label+': '+moeda(ctx.parsed.y)}
+    }
+   },
+   scales:{
+    x:{
+     grid:{display:false},
+     border:{display:false},
+     ticks:{color:'#77736b',font:{size:11,weight:'600'},padding:8}
+    },
+    y:{
+     beginAtZero:true,
+     border:{display:false},
+     grid:{color:'rgba(40,35,25,.07)',drawTicks:false},
+     ticks:{
+      color:'#8a867e',
+      padding:9,
+      maxTicksLimit:5,
+      font:{size:10},
+      callback:value=>moeda(value)
+     }
+    }
+   }
   }
  });
 }
