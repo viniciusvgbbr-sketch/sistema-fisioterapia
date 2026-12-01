@@ -2,8 +2,27 @@
 /* Área de Exercícios — integração com o sistema de fisioterapia */
 (() => {
   'use strict';
+    const CATEGORIAS = [
+    'Cervical',
+    'Ombros',
+    'Braços',
+    'Cotovelos',
+    'Antebraços',
+    'Punhos e mãos',
+    'Coluna torácica',
+    'Lombar',
+    'Abdômen',
+    'Pelve',
+    'Quadril',
+    'Coxas',
+    'Joelhos',
+    'Pernas',
+    'Tornozelos e pés',
+    'Equilíbrio e coordenação',
+    'Alongamentos'
+  ];
 
-  
+
 async function biblioteca(destino) {
   const { data, error } = await cliente()
     .from('exercise_library')
@@ -14,15 +33,26 @@ async function biblioteca(destino) {
 
   if (error) throw error;
 
-  let categoriaAtual = 'Ombro';
+  let categoriaAtual = 'Ombros';
 
   const categorias = [
-    { valor: 'Ombro', nome: 'Ombros' },
+    { valor: 'Cervical', nome: 'Cervical' },
+    { valor: 'Ombros', nome: 'Ombros' },
+    { valor: 'Braços', nome: 'Braços' },
+    { valor: 'Cotovelos', nome: 'Cotovelos' },
+    { valor: 'Antebraços', nome: 'Antebraços' },
+    { valor: 'Punhos e mãos', nome: 'Punhos e mãos' },
+    { valor: 'Coluna torácica', nome: 'Coluna torácica' },
     { valor: 'Lombar', nome: 'Lombar' },
+    { valor: 'Abdômen', nome: 'Abdômen' },
+    { valor: 'Pelve', nome: 'Pelve' },
     { valor: 'Quadril', nome: 'Quadril' },
-    { valor: 'Mãos', nome: 'Mãos' },
-    { valor: 'Joelho', nome: 'Joelho' },
-    { valor: 'Tornozelo', nome: 'Tornozelo' }
+    { valor: 'Coxas', nome: 'Coxas' },
+    { valor: 'Joelhos', nome: 'Joelhos' },
+    { valor: 'Pernas', nome: 'Pernas' },
+    { valor: 'Tornozelos e pés', nome: 'Tornozelos e pés' },
+    { valor: 'Equilíbrio e coordenação', nome: 'Equilíbrio e coordenação' },
+    { valor: 'Alongamentos', nome: 'Alongamentos' }
   ];
 
   const normalizar = valor => String(valor || '')
@@ -35,7 +65,7 @@ async function biblioteca(destino) {
     <div class="ex-card">
       <h3>Biblioteca oficial</h3>
       <p class="ex-muted">
-        Escolha a região do corpo para visualizar os exercícios.
+        Exercícios organizados por região do corpo.
       </p>
 
       <div class="ex-tabs" id="official-categories">
@@ -48,12 +78,6 @@ async function biblioteca(destino) {
         `).join('')}
       </div>
 
-      <input
-        class="ex-field"
-        id="official-search"
-        placeholder="Buscar nesta região..."
-      >
-
       <p class="ex-muted" id="official-count"></p>
     </div>
 
@@ -61,27 +85,18 @@ async function biblioteca(destino) {
   `;
 
   const desenhar = () => {
-    const busca = normalizar(el('official-search').value);
-
-    const lista = (data || []).filter(r => {
-      const correspondeCategoria =
-        normalizar(r.category) === normalizar(categoriaAtual);
-
-      const texto = normalizar(
-        `${r.title} ${r.category} ${r.description || ''}`
-      );
-
-      return correspondeCategoria && texto.includes(busca);
-    });
+    const lista = (data || []).filter(r =>
+      normalizar(r.category) === normalizar(categoriaAtual)
+    );
 
     el('official-count').textContent =
-      `${lista.length} exercício(s) nesta região`;
+      `${lista.length} exercício(s) encontrado(s)`;
 
     el('official-list').innerHTML = lista.length
       ? lista.map(r => `
           <article class="ex-card">
             <h3>${escapar(r.title)}</h3>
-            <b>${escapar(r.category === 'Ombro' ? 'Ombros' : r.category)}</b>
+            <b>${escapar(r.category)}</b>
             <p>${escapar(r.description || '')}</p>
 
             <video
@@ -126,8 +141,6 @@ async function biblioteca(destino) {
     });
   };
 
-  el('official-search').oninput = desenhar;
-
   el('official-categories')
     .querySelectorAll('[data-category]')
     .forEach(botao => {
@@ -140,14 +153,13 @@ async function biblioteca(destino) {
             b.classList.toggle('active', b === botao);
           });
 
-        el('official-search').value = '';
         desenhar();
       };
     });
 
   desenhar();
 }
-;
+
 
   const LIMITE_VIDEO = 50 * 1024 * 1024;
   let abaAtual = 'official';
