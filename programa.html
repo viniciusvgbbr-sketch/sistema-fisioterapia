@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#9b7837">
+<title>Meu programa de exercícios</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:#f4f4f4;font-family:Arial,sans-serif}
+header{background:#191919;border-bottom:2px solid #9b7837;padding:22px 16px;text-align:center}
+header h1{font-size:22px;margin:0;color:#e8c77d}
+main{max-width:850px;margin:24px auto;padding:0 14px}
+.card{background:#1c1c1c;border:1px solid #514329;border-radius:12px;padding:18px;margin-bottom:15px}
+h2{color:#e8c77d;font-size:20px;margin-top:0}
+h3{margin:0 0 8px}
+.video{width:100%;max-height:420px;background:#000;border-radius:9px;margin-top:12px}
+.meta{color:#d8bd83;font-size:14px;margin:10px 0}
+.note{background:#29251d;padding:12px;border-radius:8px;margin-top:10px;white-space:pre-wrap}
+.muted{color:#aaa;line-height:1.5}
+#status{text-align:center;padding:35px 12px}
+footer{text-align:center;color:#888;font-size:12px;padding:25px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Meu programa de exercícios</h1>
+  <p class="muted">Orientações para realizar em casa</p>
+</header>
+
+<main>
+  <div id="status" class="card">Carregando seu programa...</div>
+  <div id="program"></div>
+</main>
+
+<footer>
+  Em caso de dor ou desconforto, interrompa o exercício e siga as orientações da sua fisioterapeuta.
+</footer>
+
+<script>
+const SUPABASE_URL = 'https://piyhrwrbdpmtluqfcrtu.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_5TB6I5sJgjktuMyts_p1-A_8Orr_YZK';
+
+const statusBox = document.getElementById('status');
+const programBox = document.getElementById('program');
+
+function escapar(valor) {
+  return String(valor ?? '').replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+async function carregarPrograma() {
+  const token = new URLSearchParams(location.search).get('token');
+
+  if (!token) {
+    statusBox.textContent = 'Link inválido ou incompleto.';
+    return;
+  }
+
+  try {
+    const resposta = await fetch(
+      SUPABASE_URL + '/functions/v1/shared-exercise-program',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_KEY
+        },
+        body: JSON.stringify({token})
+      }
+    );
+
+    const dados = await resposta.json();
+
+    if (!resposta.ok) {
+      throw new Error(dados.error || 'Não foi possível carregar o programa.');
+    }
+
+    statusBox.remove();
+
+    let html = `
+      <section class="card">
+        <h2>${escapar(dados.title)}</h2>
+        ${dados.instructions ? `<div class="note">${escapar(dados.instructions)}</div>` : ''}
+      </section>
+    `;
+
+    for (const item of dados.items || []) {
+      const exercicio = item.private_exercise || item.official_exercise;
+
+      if (!exercicio) continue;
+
+      const videoUrl = exercicio.video_url || '';
+
+      html += `
+        <article class="card">
+          <h3>${escapar(exercicio.title)}</h3>
+          <div class="meta">${escapar(exercicio.category || '')}</div>
+          ${exercicio.description ? `<p class="muted">${escapar(exercicio.description)}</p>` : ''}
+          <div class="meta">
+            ${item.sets ? `${escapar(item.sets)} séries` : ''}
+            ${item.reps ? ` · ${escapar(item.reps)} repetições` : ''}
+            ${item.duration_seconds ? ` · ${escapar(item.duration_seconds)} segundos` : ''}
+          </div>
+          ${videoUrl ? `<video class="video" controls playsinline preload="metadata" src="${escapar(videoUrl)}"></video>` : ''}
+          ${item.notes ? `<div class="note">${escapar(item.notes)}</div>` : ''}
+          ${exercicio.attribution ? `<p class="muted">Crédito: ${escapar(exercicio.attribution)}</p>` : ''}
+        </article>
+      `;
+    }
+
+    programBox.innerHTML = html;
+
+    if (!dados.items?.length) {
+      programBox.innerHTML = '<div class="card">Este programa ainda não possui exercícios.</div>';
+    }
+
+  } catch (erro) {
+    statusBox.textContent = erro.message || 'Erro ao carregar o programa.';
+  }
+}
+
+carregarPrograma();
+</script>
+</body>
+</html>
