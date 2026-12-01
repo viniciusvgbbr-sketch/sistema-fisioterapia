@@ -77,6 +77,7 @@
         <button class="ex-btn active" data-tab="official">Biblioteca oficial</button>
         <button class="ex-btn" data-tab="private">Meus vídeos</button>
         <button class="ex-btn" data-tab="program">Montar programa</button>
+        <button class="ex-btn" data-tab="saved">Programas salvos</button>
       </div>
       <div id="exercise-content"></div>`;
 
@@ -128,6 +129,7 @@
       if (abaAtual === 'official') await biblioteca(destino);
       if (abaAtual === 'private') await meusVideos(destino);
       if (abaAtual === 'program') await montarPrograma(destino);
+      if (abaAtual === 'saved') await programasSalvos(destino);
     } catch (erro) {
       destino.innerHTML = `<div class="ex-card">⚠️ ${escapar(erro.message || erro)}</div>`;
     }
@@ -393,7 +395,128 @@ el('private-upload').onclick = async () => {
     
   }
 
-  async function montarPrograma(destino) {
+  
+async function programasSalvos(destino) {
+  const eu = usuario();
+
+  const { data: programas, error } = await cliente()
+    .from('exercise_programs')
+    .select('*')
+    .eq('owner_id', eu.id)
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+
+  if (!programas?.length) {
+    destino.innerHTML = `
+      <div class="ex-card">
+        <h3>Programas salvos</h3>
+        <p class="ex-muted">Você ainda não criou nenhum programa.</p>
+      </div>`;
+    return;
+  }
+
+  const idsPacientes = [...new Set(programas.map(p => p.patient_id))];
+
+  const { data: pacientes, error: erroPacientes } = await cliente()
+    .from('patients')
+    .select('id,name')
+    .in('id', idsPacientes)
+    .eq('owner_id', eu.id);
+
+  if (erroPacientes) throw erroPacientes;
+
+  const nomes = new Map((pacientes || []).map(p => [p.id, p.name]));
+
+  destino.innerHTML = `
+    <div class="ex-card">
+      <h3>Programas salvos</h3>
+      <p class="ex-muted">Consulte os programas e gerencie os links dos pacientes.</p>
+    </div>
+    <div id="saved-program-list"></div>`;
+
+  const lista = el('saved-program-list');
+
+  lista.innerHTML = programas.map(p => {
+    const link = `${location.origin}/programa.html?token=${p.share_token}`;
+
+    return `
+      <article class="ex-card">
+        <h3>${escapar(p.title)}</h3>
+        <p><b>Paciente:</b> ${escapar(nomes.get(p.patient_id) || 'Paciente não encontrado')}</p>
+        <p class="ex-muted">
+          Criado em ${new Date(p.created_at).toLocaleDateString('pt-BR')}
+        </p>
+        <p>
+          Compartilhamento:
+          <b>${p.share_enabled ? 'Ativado' : 'Desativado'}</b>
+        </p>
+        <div class="ex-actions">
+          <button class="ex-btn" data-share="${p.id}">
+            ${p.share_enabled ? 'Copiar link' : 'Ativar compartilhamento'}
+          </button>
+          <button class="ex-btn" data-disable="${p.id}" ${p.share_enabled ? '' : 'disabled'}>
+            Desativar link
+          </button>
+        </div>
+      </article>`;
+  }).join('');
+
+  lista.querySelectorAll('[data-share]').forEach(botao => {
+    botao.onclick = async () => {
+      const p = programas.find(x => x.id === botao.dataset.share);
+      if (!p) return;
+
+      if (!p.share_enabled) {
+        const { error } = await cliente()
+          .from('exercise_programs')
+          .update({ share_enabled: true })
+          .eq('id', p.id)
+          .eq('owner_id', eu.id);
+
+        if (error) {
+          alert(error.message);
+          return;
+        }
+
+        p.share_enabled = true;
+      }
+
+      const link = `${location.origin}/programa.html?token=${p.share_token}`;
+
+      try {
+        await navigator.clipboard.writeText(link);
+        alert('Link copiado! Você já pode enviar pelo WhatsApp.');
+      } catch {
+        prompt('Copie o link do programa:', link);
+      }
+
+      renderizar();
+    };
+  });
+
+  lista.querySelectorAll('[data-disable]').forEach(botao => {
+    botao.onclick = async () => {
+      const p = programas.find(x => x.id === botao.dataset.disable);
+      if (!p || !confirm('Deseja desativar o link deste programa?')) return;
+
+      const { error } = await cliente()
+        .from('exercise_programs')
+        .update({ share_enabled: false })
+        .eq('id', p.id)
+        .eq('owner_id', eu.id);
+
+      if (error) {
+        alert(error.message);
+        return;
+      }
+
+      alert('Compartilhamento desativado.');
+      renderizar();
+    };
+  });
+}
+async function montarPrograma(destino) {
     const eu = usuario();
 
     const {data:pacientes,error} = await cliente()
