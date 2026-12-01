@@ -321,26 +321,79 @@ function showPage(p){
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 function patientName(id){return data.patients.find(p=>p.id===id)?.name||'Paciente não encontrado'}
 function msg(id,e){$(id).textContent=e?.message||String(e||'');}
+
 async function loadData(){
- const [p,s,m,r]=await Promise.all([
+ const [p,s,m,r,c]=await Promise.all([
   sb.from('patients').select('*').order('created_at',{ascending:false}),
   sb.from('sessions').select('*').order('scheduled_at',{ascending:false}),
   sb.from('payments').select('*').order('payment_date',{ascending:false}),
-  sb.from('recoveries').select('*').order('recovery_date',{ascending:false})
+  sb.from('recoveries').select('*').order('recovery_date',{ascending:false}),
+  sb.from('patient_billing_cycles').select('*').order('start_date',{ascending:false})
  ]);
 
  if(p.error)throw p.error;
  if(s.error)throw s.error;
  if(m.error)throw m.error;
  if(r.error)throw r.error;
+ if(c.error)throw c.error;
 
- data.patients=p.data.map(x=>({id:x.id,name:x.name,phone:x.phone||'',birth:x.birth_date||'',model:x.billing_model||'Por sessão',value:Number(x.agreed_value)||0,qty:Number(x.package_quantity)||0,notes:x.administrative_notes||'',created:x.created_at,packageStart:x.package_start_date||'',packageStartAt:x.package_start_at||''}));
+ data.patients=p.data.map(x=>({
+  id:x.id,
+  name:x.name,
+  phone:x.phone||'',
+  birth:x.birth_date||'',
+  model:x.billing_model||'Por sessão',
+  value:Number(x.agreed_value)||0,
+  qty:Number(x.package_quantity)||0,
+  notes:x.administrative_notes||'',
+  created:x.created_at,
+  packageStart:x.package_start_date||'',
+  packageStartAt:x.package_start_at||''
+ }));
 
- data.sessions=s.data.map(x=>({id:x.id,patient:x.patient_id,date:x.scheduled_at,status:x.status,value:Number(x.value)||0,desc:x.description||''}));
+ data.sessions=s.data.map(x=>({
+  id:x.id,
+  patient:x.patient_id,
+  date:x.scheduled_at,
+  status:x.status,
+  value:Number(x.value)||0,
+  desc:x.description||''
+ }));
 
- data.payments=m.data.map(x=>({id:x.id,patient:x.patient_id,date:x.payment_date,value:Number(x.amount)||0,method:x.payment_method||'',status:x.status,desc:x.description||''}));
+ data.payments=m.data.map(x=>({
+  id:x.id,
+  patient:x.patient_id,
+  date:x.payment_date,
+  value:Number(x.amount)||0,
+  method:x.payment_method||'',
+  status:x.status,
+  desc:x.description||''
+ }));
 
- data.recoveries=r.data.map(x=>({id:x.id,name:x.name,date:x.recovery_date,value:Number(x.amount)||0,method:x.payment_method||'',status:x.status,desc:x.description||''}));
+ data.recoveries=r.data.map(x=>({
+  id:x.id,
+  name:x.name,
+  date:x.recovery_date,
+  value:Number(x.amount)||0,
+  method:x.payment_method||'',
+  status:x.status,
+  desc:x.description||''
+ }));
+
+ data.cycles=c.data.map(x=>({
+  id:x.id,
+  patient:x.patient_id,
+  start:x.start_date,
+  end:x.end_date,
+  value:Number(x.agreed_value)||0,
+  qty:Number(x.session_quantity)||0,
+  status:x.status,
+  notes:x.notes||''
+ }));
+
+ render();
+}
+
 
  render();
 }let financeChartInstance=null;
