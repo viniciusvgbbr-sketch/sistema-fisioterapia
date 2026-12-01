@@ -502,9 +502,32 @@ el('private-upload').onclick = async () => {
         return;
       }
 
-      alert('Programa salvo para o paciente!');
-      selecionados = [];
-      renderizar();
+      
+const compartilhar = confirm(
+  'Programa salvo com sucesso!\n\nDeseja ativar o compartilhamento e gerar um link para o paciente?'
+);
+
+if (compartilhar) {
+  const { error: erroCompartilhar } = await cliente()
+    .from('exercise_programs')
+    .update({ share_enabled: true })
+    .eq('id', programa.id)
+    .eq('owner_id', eu.id);
+
+  if (erroCompartilhar) {
+    alert('Programa salvo, mas não foi possível ativar o compartilhamento: ' + erroCompartilhar.message);
+  } else if (!programa.share_token) {
+    alert('Programa salvo, mas não foi possível obter o código do link.');
+  } else {
+    const link = `${window.location.origin}/programa.html?token=${programa.share_token}`;
+
+    prompt('Copie este link e envie ao paciente pelo WhatsApp:', link);
+  }
+}
+
+selecionados = [];
+renderizar();
+
     };
   }
 
