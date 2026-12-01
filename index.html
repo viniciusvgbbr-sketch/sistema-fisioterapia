@@ -210,17 +210,6 @@
 #financeChart { display:block; width:100% !important; }
 .finance-chart-panel { background:linear-gradient(180deg,#fff 0%,#fdfcf9 100%); }
 
-
-/* Biblioteca de exercícios: integração visual com o sistema principal */
-#exercise-page{padding:0!important;color:var(--ink)!important}
-#exercise-page .ex-card{background:#fff!important;border:1px solid var(--line)!important;border-radius:13px!important;color:var(--ink)!important;box-shadow:0 2px 10px #00000006}
-#exercise-page .ex-muted{color:var(--muted)!important;opacity:1!important}
-#exercise-page .ex-btn{border:1px solid #c5a15a!important;color:#5d4720!important;background:#f8f4ea!important}
-#exercise-page .ex-btn.active{background:#c5a15a!important;color:#171717!important}
-#exercise-page .ex-field{background:#fff!important;color:var(--ink)!important;border:1px solid var(--line)!important}
-#exercise-page .ex-video{background:#f3f0e9}
-#exercise-page h2{margin-top:0}
-
 </style>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -243,7 +232,7 @@
 <div class="hint">Acesso restrito. Use o e-mail e a senha cadastrados no Supabase.</div>
 </section></div>
 <div id="app" class="app"><aside class="sidebar"><div class="brand"><img src="logo.png" alt=""><div><strong>Dra. Ana Paula Dourado</strong><small>FISIOTERAPIA</small></div></div>
-<nav class="nav"><button data-page="dashboard" class="active">▦ &nbsp; Visão geral</button><button data-page="patients">♙ &nbsp; Pacientes</button><button data-page="sessions">▣ &nbsp; Sessões</button><button data-page="finance">R$ &nbsp; Financeiro</button><button data-page="recovery">⚡ &nbsp; Recovery</button><button data-page="agenda">▦ &nbsp; Agenda</button><button data-page="exercicios">✚ &nbsp; Exercícios neurológicos</button></nav><div class="side-bottom">CREFITO: 450197-F<br><br><button class="secondary full" id="logout">Sair do sistema</button></div></aside>
+<nav class="nav"><button data-page="dashboard" class="active">▦ &nbsp; Visão geral</button><button data-page="patients">♙ &nbsp; Pacientes</button><button data-page="sessions">▣ &nbsp; Sessões</button><button data-page="finance">R$ &nbsp; Financeiro</button><button data-page="recovery">⚡ &nbsp; Recovery</button><button data-page="agenda">▦ &nbsp; Agenda</button></nav><div class="side-bottom">CREFITO: 450197-F<br><br><button class="secondary full" id="logout">Sair do sistema</button></div></aside>
 <main><header class="top" id="dashboardHeader"><div><h2 id="pageTitle">Visão geral</h2><p>Organize seus atendimentos em um só lugar.</p></div><div class="actions"><button class="secondary" id="exportBtn">Exportar backup</button><button id="quickAdd">+ Novo paciente</button></div></header>
 <div class="notice" id="dashboardNotice">Dados armazenados na nuvem Supabase. O acesso é protegido por autenticação e pelas políticas de segurança do banco.</div>
 <section id="dashboardPage"><div class="cards"><div class="card"><span>Pacientes cadastrados</span><strong id="kPatients">0</strong></div><div class="card"><span>Total de sessões contratadas</span><strong id="kTotalSessions">0</strong></div>
@@ -327,8 +316,7 @@ function showPage(p){
     sessions:'Sessões',
     finance:'Financeiro',
     recovery:'Recovery',
-    agenda:'Agenda',
-    exercicios:'Exercícios neurológicos'
+    agenda:'Agenda'
   })[p];
 
   $('dashboardHeader').classList.toggle('hidden',p!=='dashboard');
@@ -615,9 +603,8 @@ const valorPacientes=data.patients.reduce((total,p)=>{
  }else if(p.model==='Pacote'){
   valor=p.value;
  }else if(p.model==='Mensal'){
-  const inicio=new Date(p.created);
-  const meses=(hoje.getFullYear()-inicio.getFullYear())*12+(hoje.getMonth()-inicio.getMonth())+1;
-  valor=Math.max(meses,0)*p.value;
+  // Não projetar mensalidades futuras/recorrentes sem novo acordo.
+  valor=0;
  }
 
  return total+valor;
@@ -648,13 +635,12 @@ if(p.model==='Por sessão'){
  devido=p.value;
 
 }else if(p.model==='Mensal'){
- const inicio=new Date(p.created);
- const meses=(hoje.getFullYear()-inicio.getFullYear())*12+(hoje.getMonth()-inicio.getMonth())+1;
- devido=Math.max(meses,0)*p.value;
+ // Cobrança mensal encerrada: aguarda novo acordo manual.
+ devido=0;
 }
 devido=aplicarAjustesMensais(p,devido);
 const emAberto=Math.max(0,devido-recebidos);
-return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.phone)}</td><td>${esc(p.model)}</td><td>${money(p.value)}</td><td>${p.qty||'—'}</td><td>${realizadas}</td><td>${restantes===null?'—':restantes}<div style="background:#333;height:7px;border-radius:5px;margin-top:6px;width:100%;"><div style="background:#c9a24a;height:7px;border-radius:5px;width:${percentual}%;"></div></div><small>${Math.round(percentual)}% concluído</small></td><td>${money(emAberto)}</td><td>${p.model==='Pacote'&&restantes===0?`<button class="smallbtn secondary" onclick="renewPackage('${p.id}')">Renovar pacote</button>`:''}<button class="smallbtn secondary" onclick="editPatient('${p.id}')">Editar</button><button class="smallbtn danger" onclick="delPatient('${p.id}')">Excluir</button></td></tr>`}).join('')||'<tr><td colspan="9" class="empty">Nenhum paciente cadastrado.</td></tr>';
+return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.phone)}</td><td>${esc(p.model)}</td><td>${money(p.value)}</td><td>${p.qty||'—'}</td><td>${realizadas}</td><td>${restantes===null?'—':restantes}<div style="background:#333;height:7px;border-radius:5px;margin-top:6px;width:100%;"><div style="background:#c9a24a;height:7px;border-radius:5px;width:${percentual}%;"></div></div><small>${Math.round(percentual)}% concluído</small></td><td>${money(emAberto)}</td><td>${p.qty&&restantes===0?`<button class="smallbtn secondary" onclick="newAgreement('${p.id}')">Novo acordo</button>`:''}<button class="smallbtn secondary" onclick="editPatient('${p.id}')">Editar</button><button class="smallbtn danger" onclick="delPatient('${p.id}')">Excluir</button></td></tr>`}).join('')||'<tr><td colspan="9" class="empty">Nenhum paciente cadastrado.</td></tr>';
  let opts='<option value="">Selecione...</option>'+data.patients.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');$('sPatient').innerHTML=opts;$('payPatient').innerHTML=opts;
  $('sessionRows').innerHTML=data.sessions.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(s=>`<tr><td>${new Date(s.date).toLocaleString('pt-BR')}</td><td>${esc(patientName(s.patient))}</td><td>${esc(s.desc)}</td><td><span class="pill">${esc(s.status)}</span></td><td><button class="smallbtn danger" onclick="delItem('sessions','${s.id}')">Excluir</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">Nenhuma sessão registrada.</td></tr>'; const filtroMes=$('filterMonth').value;const pagamentosPeriodo=[
  ...data.payments,
@@ -733,6 +719,27 @@ $('logout').onclick=async()=>{await sb.auth.signOut();user=null;$('app').style.d
 $('quickAdd').onclick=()=>showPage('patients');$('patientSearch').oninput=render;
 $('patientForm').onsubmit=async e=>{e.preventDefault();msg('patientError','');const id=$('pId').value;const row={owner_id:user.id,name:$('pName').value.trim(),phone:$('pPhone').value||null,birth_date:$('pBirth').value||null,billing_model:$('pModel').value,agreed_value:Number($('pValue').value)||0,package_quantity:Number($('pQty').value)||null,administrative_notes:$('pNotes').value||null};let q=id?sb.from('patients').update(row).eq('id',id):sb.from('patients').insert(row);const {error}=await q;if(error){msg('patientError',error.message);return}e.target.reset();$('pId').value='';await loadData()};
 function editPatient(id){let p=data.patients.find(x=>x.id===id);if(!p)return;showPage('patients');$('pId').value=p.id;$('pName').value=p.name;$('pPhone').value=p.phone;$('pBirth').value=p.birth;$('pModel').value=p.model;$('pValue').value=p.value;$('pQty').value=p.qty||'';$('pNotes').value=p.notes;window.scrollTo(0,0)}
+async function newAgreement(id){
+ const p=data.patients.find(x=>x.id===id);
+ if(!p)return;
+ const valorTexto=prompt('Novo valor combinado para '+p.name+' (R$):',String(p.value||''));
+ if(valorTexto===null)return;
+ const valor=Number(String(valorTexto).replace(',','.'));
+ if(!Number.isFinite(valor)||valor<=0){alert('Informe um valor válido.');return;}
+ const qtdTexto=prompt('Quantas sessões terá o novo pacote?',String(p.qty||''));
+ if(qtdTexto===null)return;
+ const qtd=Number(qtdTexto);
+ if(!Number.isInteger(qtd)||qtd<1){alert('Informe uma quantidade válida de sessões.');return;}
+ const hojeLocal=new Date();
+ const dataHoje=hojeLocal.getFullYear()+'-'+String(hojeLocal.getMonth()+1).padStart(2,'0')+'-'+String(hojeLocal.getDate()).padStart(2,'0');
+ const resumo='Novo acordo para '+p.name+'\nValor: '+money(valor)+'\nPacote: '+qtd+' sessões\nInício: '+dataHoje+'\n\nConfirmar novo acordo?';
+ if(!confirm(resumo))return;
+ const {error}=await sb.from('patients').update({billing_model:'Pacote',agreed_value:valor,package_quantity:qtd,package_start_date:dataHoje,package_start_at:new Date().toISOString()}).eq('id',id);
+ if(error){alert('Não foi possível salvar o novo acordo: '+error.message);return;}
+ await loadData();
+ alert('Novo acordo salvo. A cobrança mensal automática foi encerrada para este paciente.');
+}
+
   async function renewPackage(id){
  const p=data.patients.find(x=>x.id===id);
  if(!p||p.model!=='Pacote')return;
