@@ -396,6 +396,7 @@ el('private-upload').onclick = async () => {
   }
 
   
+
 async function programasSalvos(destino) {
   const eu = usuario();
 
@@ -431,27 +432,25 @@ async function programasSalvos(destino) {
   destino.innerHTML = `
     <div class="ex-card">
       <h3>Programas salvos</h3>
-      <p class="ex-muted">Consulte os programas e gerencie os links dos pacientes.</p>
+      <p class="ex-muted">Consulte, edite e compartilhe os programas dos pacientes.</p>
     </div>
-    <div id="saved-program-list"></div>`;
+    <div id="saved-program-list"></div>
+    <div id="saved-program-editor"></div>`;
 
   const lista = el('saved-program-list');
+  const editor = el('saved-program-editor');
 
-  lista.innerHTML = programas.map(p => {
-    const link = `${location.origin}/programa.html?token=${p.share_token}`;
-
-    return `
+  const desenharLista = () => {
+    lista.innerHTML = programas.map(p => `
       <article class="ex-card">
         <h3>${escapar(p.title)}</h3>
         <p><b>Paciente:</b> ${escapar(nomes.get(p.patient_id) || 'Paciente não encontrado')}</p>
         <p class="ex-muted">
           Criado em ${new Date(p.created_at).toLocaleDateString('pt-BR')}
         </p>
-        <p>
-          Compartilhamento:
-          <b>${p.share_enabled ? 'Ativado' : 'Desativado'}</b>
-        </p>
+        <p>Compartilhamento: <b>${p.share_enabled ? 'Ativado' : 'Desativado'}</b></p>
         <div class="ex-actions">
+          <button class="ex-btn" data-edit="${p.id}">Editar programa</button>
           <button class="ex-btn" data-share="${p.id}">
             ${p.share_enabled ? 'Copiar link' : 'Ativar compartilhamento'}
           </button>
@@ -459,8 +458,184 @@ async function programasSalvos(destino) {
             Desativar link
           </button>
         </div>
-      </article>`;
-  }).join('');
+      </article>
+    `).join('');
+  };
+
+  desenharLista();
+
+  lista.querySelectorAll('[data-edit]').forEach(botao => {
+    botao.onclick = async () => {
+      const p = programas.find(x => x.id === botao.dataset.edit);
+      if (!p) return;
+
+      editor.innerHTML = '<div class="ex-card">Carregando programa...</div>';
+
+      try {
+        const { data: itens, error: erroItens } = await cliente()
+          .from('exercise_program_items')
+          .select('*')
+          .eq('program_id', p.id)
+          .eq('owner_id', eu.id)
+          .order('position');
+
+        if (erroItens) throw erroItens;
+
+        const idsPrivados = (itens || [])
+          .map(i => i.exercise_video_id).filter(Boolean);
+
+        const idsOficiais = (itens || [])
+          .map(i => i.official_exercise_id).filter(Boolean);
+
+        let privados = [];
+        let oficiais = [];
+
+        if (idsPrivados.length) {
+          const resultado = await cliente()
+            .from('exercise_videos')
+            .select('id,title,category')
+            .in('id', idsPrivados)
+            .eq('owner_id', eu.id);
+
+          if (resultado.error) throw resultado.error;
+          privados = resultado.data || [];
+        }
+
+        if (idsOficiais.length) {
+          const resultado = await cliente()
+            .from('exercise_library')
+            .select('id,title,category')
+            .in('id', idsOficiais);
+
+          if (resultado.error) throw resultado.error;
+          oficiais = resultado.data || [];
+        }
+
+        const exercicios = new Map([
+          ...privados.map(x => [x.id, x]),
+          ...oficiais.map(x => [x.id, x])
+        ]);
+
+        editor.innerHTML = `
+          <div class="ex-card">
+            <h3>Editar programa</h3>
+            <label>Nome do programa
+              <input class="ex-field" id="edit-program-title" maxlength="150"
+                value="${escapar(p.title)}">
+            </label>
+            <label>Orientações gerais
+              <textarea class="ex-field" id="edit-program-instructions" rows="3">${escapar(p.instructions || '')}</textarea>
+            </label>
+            <h3>Exercícios</h3>
+            <div id="edit-program-items">
+              ${(itens || []).map((item, i) => {
+                const exercicio = exercicios.get(
+                  item.exercise_video_id || item.official_exercise_id
+                );
+                return `
+                  <div class="ex-item">
+                    <b>${escapar(exercicio?.title || 'Exercício')}</b>
+                    <p class="ex-muted">${escapar(exercicio?.category || '')}</p>
+                    <label>Séries
+                      <input class="ex-field" type="number" min="1"
+                        data-edit-field="sets" data-edit-index="${i}"
+                        value="${item.sets ?? ''}">
+                    </label>
+                    <label>Repetições
+                      <input class="ex-field"
+                        data-edit-field="reps" data-edit-index="${i}"
+                        value="${escapar(item.reps || '')}">
+                    </label>
+                    <label>Duração (segundos)
+                      <input class="ex-field" type="number" min="0"
+                        data-edit-field="duration_seconds" data-edit-index="${i}"
+                        value="${item.duration_seconds ?? ''}">
+                    </label>
+                    <label>Orientações
+                      <textarea class="ex-field"
+                        data-edit-field="notes" data-edit-index="${i}">${escapar(item.notes || '')}</textarea>
+                    </label>
+                  </div>`;
+              }).join('')}
+            </div>
+            <div class="ex-actions">
+              <button class="ex-btn" id="edit-program-save">Salvar alterações</button>
+              <button class="ex-btn" id="edit-program-cancel">Cancelar</button>
+            </div>
+          </div>`;
+
+        el('edit-program-cancel').onclick = () => {
+          editor.innerHTML = '';
+        };
+
+        el('edit-program-save').onclick = async () => {
+          const titulo = el('edit-program-title').value.trim();
+          const orientacoes = el('edit-program-instructions').value.trim();
+          const salvarBotao = el('edit-program-save');
+
+          if (!titulo) {
+            alert('Informe o nome do programa.');
+            return;
+          }
+
+          salvarBotao.disabled = true;
+          salvarBotao.textContent = 'Salvando...';
+
+          try {
+            const { error: erroPrograma } = await cliente()
+              .from('exercise_programs')
+              .update({
+                title: titulo,
+                instructions: orientacoes
+              })
+              .eq('id', p.id)
+              .eq('owner_id', eu.id);
+
+            if (erroPrograma) throw erroPrograma;
+
+            for (let i = 0; i < itens.length; i++) {
+              const campo = nome => editor.querySelector(
+                `[data-edit-field="${nome}"][data-edit-index="${i}"]`
+              )?.value ?? '';
+
+              const series = campo('sets');
+              const duracao = campo('duration_seconds');
+
+              const { error } = await cliente()
+                .from('exercise_program_items')
+                .update({
+                  sets: series ? Number(series) : null,
+                  reps: campo('reps').trim() || null,
+                  duration_seconds: duracao ? Number(duracao) : null,
+                  notes: campo('notes').trim() || null
+                })
+                .eq('id', itens[i].id)
+                .eq('owner_id', eu.id);
+
+              if (error) throw error;
+            }
+
+            alert('Programa atualizado com sucesso!');
+            editor.innerHTML = '';
+            renderizar();
+
+          } catch (erro) {
+            alert('Erro ao salvar alterações: ' + (erro.message || erro));
+            salvarBotao.disabled = false;
+            salvarBotao.textContent = 'Salvar alterações';
+          }
+        };
+
+        editor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      } catch (erro) {
+        editor.innerHTML = `
+          <div class="ex-card">
+            Erro ao abrir programa: ${escapar(erro.message || erro)}
+          </div>`;
+      }
+    };
+  });
 
   lista.querySelectorAll('[data-share]').forEach(botao => {
     botao.onclick = async () => {
@@ -516,6 +691,7 @@ async function programasSalvos(destino) {
     };
   });
 }
+
 async function montarPrograma(destino) {
     const eu = usuario();
 
