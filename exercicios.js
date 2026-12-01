@@ -22,6 +22,52 @@
     'Alongamentos'
   ];
 
+  const NEURO_CATEGORIES = [
+    {key:'avc', name:'AVC', desc:'Mobilidade, controle motor, equilíbrio e atividades funcionais após acidente vascular cerebral.'},
+    {key:'parkinson', name:'Parkinson', desc:'Amplitude de movimento, mobilidade, equilíbrio, marcha e pistas externas.'},
+    {key:'esclerose', name:'Esclerose múltipla', desc:'Condicionamento adaptado, mobilidade, equilíbrio e conservação de energia.'},
+    {key:'medular', name:'Lesão medular', desc:'Mobilidade, força funcional, transferências e controle de tronco conforme nível da lesão.'},
+    {key:'ataxia', name:'Ataxia', desc:'Coordenação, estabilidade postural e controle de movimentos.'},
+    {key:'vestibular', name:'Tontura e equilíbrio', desc:'Treino de equilíbrio e exercícios vestibulares somente após avaliação.'},
+    {key:'neuropatia', name:'Neuropatias periféricas', desc:'Mobilidade, força leve, equilíbrio e proteção de áreas com sensibilidade reduzida.'},
+    {key:'marcha', name:'Treino de marcha', desc:'Transferência de peso, passos, obstáculos baixos e segurança na locomoção.'},
+    {key:'membros', name:'Braço e mão', desc:'Alcance, destreza, coordenação e tarefas funcionais de membros superiores.'},
+    {key:'casa', name:'Exercícios em casa', desc:'Rotinas simples e seguras, prescritas e ajustadas pelo fisioterapeuta.'}
+  ];
+
+  const NEURO_EXERCISES = [
+    ['avc','Alcance anterior sentado','Treinar alcance funcional e controle de tronco.','Sentado em cadeira firme, pés apoiados e supervisão próxima.','Levar uma das mãos até um alvo à frente; retornar devagar. Alternar os lados sem perder o alinhamento.','2 séries de 6 a 10 alcances','Alvo leve sobre mesa.','Interromper se houver perda de equilíbrio, dor, falta de ar ou fadiga importante. Ajustar o alvo à capacidade.'],
+    ['avc','Extensão de joelho sentado','Ativar quadríceps e praticar controle do membro inferior.','Sentado, quadril apoiado e pés no chão.','Estender lentamente um joelho; manter brevemente e retornar. Repetir com a outra perna.','1 a 2 séries de 8 a 10 por lado','Cadeira estável.','Evitar impulso e compensação do tronco. Monitorar dor e amplitude disponível.'],
+    ['avc','Transferência de peso em pé','Treinar simetria de apoio e preparação para marcha.','Em pé diante de apoio firme, com fisioterapeuta ao lado e cinto de marcha se indicado.','Deslocar suavemente o peso para um lado e para o outro, mantendo os pés apoiados.','3 blocos de 20 a 30 segundos','Barras ou bancada firme.','Somente com equilíbrio e assistência adequados. Não realizar sem supervisão quando houver risco de queda.'],
+    ['parkinson','Movimentos amplos de braços','Estimular amplitude e movimentos de grande escala.','Sentado ou em pé com apoio próximo.','Abrir os braços lateralmente de forma ampla e retornar ao centro, coordenando com respiração.','2 séries de 8 a 10','Cadeira, se necessário.','Evitar velocidade excessiva; adaptar amplitude e posição.'],
+    ['parkinson','Sentar e levantar com controle','Praticar transferência funcional e força de membros inferiores.','Cadeira firme encostada na parede; pés posicionados sob os joelhos.','Inclinar o tronco à frente, levantar com assistência se necessário e sentar lentamente.','1 a 2 séries de 5 a 8','Cadeira com braços, se necessário.','Supervisão próxima. Não puxar o paciente pelos braços. Ajustar altura e assistência.'],
+    ['parkinson','Marcha com pistas visuais','Treinar início e comprimento do passo com referência externa.','Em corredor livre, com dispositivo habitual e supervisão.','Caminhar mirando marcas no chão, realizando passos confortáveis e regulares.','3 a 5 minutos, com pausas','Fitas no chão e dispositivo habitual.','Avaliar congelamento, risco de queda e resposta às pistas. Não usar obstáculos complexos inicialmente.'],
+    ['esclerose','Mobilidade ativa de tornozelos','Manter mobilidade e ativação distal.','Sentado ou deitado, perna apoiada.','Levar a ponta do pé para cima e para baixo em amplitude confortável.','1 a 2 séries de 10','Cadeira ou maca.','Monitorar fadiga e sensibilidade ao calor. Pausar se os sintomas aumentarem.'],
+    ['esclerose','Marcha estacionária com apoio','Praticar alternância de membros e tolerância ao esforço.','Em pé diante de apoio firme, com supervisão.','Elevar um pé poucos centímetros, apoiar e alternar, mantendo tronco estável.','2 blocos de 20 a 30 segundos','Bancada ou barras.','Dosar esforço e temperatura ambiente; interromper diante de piora neurológica ou fadiga desproporcional.'],
+    ['esclerose','Alongamento de panturrilha sentado','Trabalhar mobilidade do tornozelo sem esforço elevado.','Sentado, uma perna estendida confortavelmente e calcanhar apoiado.','Levar suavemente a ponta do pé em direção ao corpo até sentir alongamento leve.','2 vezes de 15 a 20 segundos','Toalha opcional.','Sem dor ou movimentos bruscos; respeitar espasticidade e amplitude individual.'],
+    ['medular','Controle de tronco sentado','Treinar estabilidade e ajustes posturais.','Sentado com apoio/assistência conforme controle de tronco.','Manter postura alinhada e realizar pequenos alcances dentro da base segura.','3 blocos de 15 a 30 segundos','Cadeira com apoio e alvo.','Nível de lesão, controle motor, sensibilidade e risco de queda devem orientar a assistência.'],
+    ['medular','Mobilidade de ombros assistida','Manter amplitude funcional de ombros.','Sentado, tronco apoiado; terapeuta auxilia se necessário.','Elevar os braços dentro da amplitude confortável e retornar lentamente.','1 a 2 séries de 8','Bastão leve opcional.','Atenção a dor, sobrecarga de ombros e limitações associadas.'],
+    ['medular','Treino de transferência: preparação','Praticar componentes da transferência com segurança.','Cadeira e superfície estáveis, travadas e posicionadas pelo terapeuta.','Treinar inclinação anterior e posicionamento das mãos, sem realizar transferência completa inicialmente.','3 a 5 repetições técnicas','Cadeira e superfície nivelada.','Transferência real somente após avaliação individual, técnica ensinada e assistência adequada.'],
+    ['ataxia','Alcance em alvos próximos','Treinar precisão e coordenação de membros superiores.','Sentado, tronco apoiado e alvos próximos à linha média.','Tocar alvos grandes em diferentes posições, retornando lentamente ao centro.','2 séries de 5 por alvo','Cones ou objetos leves.','Começar com alvos próximos; evitar tarefas em pé sem suporte.'],
+    ['ataxia','Deslize de calcanhar','Praticar controle coordenado de membro inferior.','Deitado, pernas apoiadas e superfície estável.','Deslizar o calcanhar em direção ao quadril e retornar, mantendo movimento controlado.','1 a 2 séries de 6 por lado','Maca ou cama firme.','Reduzir amplitude se houver tremor, fadiga ou perda de controle.'],
+    ['ataxia','Estabilidade sentada','Treinar manutenção da postura e reações de equilíbrio.','Sentado com pés apoiados e proteção lateral do terapeuta.','Manter tronco alinhado; realizar pequenos deslocamentos voluntários dentro de limites seguros.','3 blocos de 20 segundos','Cadeira firme.','Não retirar apoios antes de demonstrar controle seguro.'],
+    ['vestibular','Estabilização do olhar sentada','Exercício vestibular de gaze stabilization, quando indicado.','Sentado, alvo fixo à altura dos olhos.','Manter os olhos no alvo e girar a cabeça lentamente em pequena amplitude, conforme tolerância.','Começar com 10 a 20 segundos','Alvo visual.','Somente após avaliação vestibular e orientação profissional. Dosar sintomas; interromper se intensos ou persistentes.'],
+    ['vestibular','Equilíbrio com base confortável','Treinar estabilidade postural em condição segura.','Em pé junto a bancada, pés afastados na largura do quadril.','Manter posição e distribuir o peso igualmente, com apoio disponível.','3 blocos de 20 segundos','Bancada firme.','Supervisão próxima. Não fechar os olhos nem reduzir base sem avaliação de segurança.'],
+    ['vestibular','Movimentos cefálicos leves sentado','Avaliar tolerância a movimentos da cabeça em posição estável.','Sentado, olhar à frente e pés apoiados.','Girar a cabeça alguns graus para cada lado, lentamente, retornando ao centro.','5 repetições por lado','Cadeira.','Não é tratamento universal para tontura. Identificar sinais de alerta e diagnóstico antes de prescrever.'],
+    ['neuropatia','Bombeamento de tornozelo','Estimular mobilidade do tornozelo e movimento ativo.','Sentado ou deitado, pernas apoiadas.','Alternar ponta do pé para cima e para baixo, sem forçar.','2 séries de 10','Cadeira ou maca.','Inspecionar pele e pés; atenção a feridas, dor, edema e perda de sensibilidade.'],
+    ['neuropatia','Extensão de joelho sentado','Manter força funcional de membros inferiores.','Sentado em cadeira estável.','Estender o joelho até amplitude confortável e retornar lentamente.','1 a 2 séries de 8','Cadeira.','Evitar resistência excessiva e monitorar fadiga, dor e sensibilidade.'],
+    ['neuropatia','Equilíbrio com apoio bilateral','Treinar estabilidade com proteção contra quedas.','Em pé, segurando apoio firme com as duas mãos.','Manter postura ereta e distribuir o peso entre os pés.','3 blocos de 15 a 20 segundos','Bancada firme.','Não reduzir apoio sem avaliação. Verificar calçados e integridade dos pés.'],
+    ['marcha','Transferência de peso anteroposterior','Preparar controle postural para o passo.','Em pé junto a barras paralelas ou bancada.','Deslocar o peso suavemente para frente e para trás sem tirar os pés do chão.','2 séries de 8','Barras ou bancada.','Assistência conforme risco de queda; evitar amplitude excessiva.'],
+    ['marcha','Passos laterais com apoio','Treinar deslocamento lateral e controle de apoio.','Em pé diante de bancada firme, mãos apoiadas.','Dar um passo lateral curto e aproximar o outro pé; repetir para o lado oposto.','2 percursos curtos','Bancada ou barras.','Supervisão próxima; manter percurso livre e evitar cruzar os pés se instável.'],
+    ['marcha','Caminhada em percurso livre','Praticar marcha funcional em ambiente controlado.','Em corredor plano, com dispositivo auxiliar habitual.','Caminhar em ritmo confortável, realizando pausas programadas.','3 a 5 minutos, conforme tolerância','Andador ou bengala prescrita.','Checar calçado, dispositivo, pressão arterial/sintomas e risco de queda.'],
+    ['membros','Deslizamento de mão na mesa','Treinar alcance assistido e mobilidade de ombro.','Sentado diante de mesa, antebraço apoiado sobre toalha.','Deslizar a mão à frente e retornar, mantendo o ombro relaxado.','2 séries de 8','Mesa e toalha.','Evitar dor, tração do ombro ou compensação excessiva.'],
+    ['membros','Abertura e fechamento da mão','Praticar mobilidade e ativação de dedos.','Antebraço apoiado e punho em posição confortável.','Abrir os dedos dentro da amplitude possível e fechar suavemente a mão.','2 séries de 8 a 10','Nenhum.','Não forçar dedos rígidos ou dolorosos; adaptar para movimento assistido.'],
+    ['membros','Prono-supinação do antebraço','Treinar rotação funcional do antebraço.','Sentado, cotovelo junto ao corpo e dobrado a 90 graus.','Girar a palma para cima e para baixo lentamente.','2 séries de 8','Nenhum.','Manter cotovelo próximo ao corpo; interromper se houver dor.'],
+    ['casa','Sentar e levantar com apoio','Praticar uma tarefa funcional em ambiente doméstico seguro.','Cadeira firme encostada à parede, apoio estável próximo.','Levantar e sentar lentamente, usando os braços se necessário.','1 série de 5, conforme avaliação','Cadeira firme.','Somente se avaliado como seguro. Familiar deve seguir orientação do fisioterapeuta.'],
+    ['casa','Caminhada curta supervisionada','Estimular mobilidade funcional em casa.','Percurso plano, iluminado e sem tapetes soltos.','Caminhar pequena distância com o dispositivo indicado e acompanhante, se necessário.','Conforme plano individual','Dispositivo prescrito.','Não realizar sozinho quando houver risco de queda. Interromper diante de sintomas.'],
+    ['casa','Mobilidade de tornozelos sentado','Manter movimento ativo durante períodos sentado.','Sentado com os pés apoiados.','Alternar flexão e extensão dos tornozelos lentamente.','2 séries de 10','Cadeira.','Não substitui avaliação de edema, dor ou alterações vasculares.']
+  ];
+
 
 async function biblioteca(destino) {
   const { data, error } = await cliente()
@@ -162,7 +208,7 @@ async function biblioteca(destino) {
 
 
   const LIMITE_VIDEO = 50 * 1024 * 1024;
-  let abaAtual = 'official';
+  let abaAtual = 'neuro';
   let selecionados = [];
   let urlsPrivadas = new Map();
 
@@ -201,21 +247,7 @@ async function biblioteca(destino) {
     `;
     document.head.appendChild(estilo);
 
-    const links = [...document.querySelectorAll('aside a,nav a,.sidebar a,.nav a,button')];
-    const agenda = links.find(n => /agenda/i.test(n.textContent || ''));
-
-    if (agenda?.parentElement) {
-      const link = document.createElement('a');
-      link.href = '#';
-      link.textContent = '▶ Exercícios';
-      link.style.cssText = 'display:block;cursor:pointer';
-      link.onclick = e => {
-        e.preventDefault();
-        window.showPage?.('exercicios');
-        mostrarPagina();
-      };
-      agenda.parentElement.insertBefore(link, agenda.nextSibling);
-    }
+    // O botão de navegação é fornecido pelo index.html; não criar um segundo link.
 
     const principal = document.querySelector('main') ||
       document.querySelector('#main-content') || document.body;
@@ -227,7 +259,8 @@ async function biblioteca(destino) {
       <h2>▶ Biblioteca de exercícios</h2>
       <p class="ex-muted">Organize vídeos e monte programas para seus pacientes.</p>
       <div class="ex-tabs">
-        <button class="ex-btn active" data-tab="official">Biblioteca oficial</button>
+        <button class="ex-btn active" data-tab="neuro">Neurológicos</button>
+        <button class="ex-btn" data-tab="official">Biblioteca por região</button>
         <button class="ex-btn" data-tab="private">Meus vídeos</button>
         <button class="ex-btn" data-tab="program">Montar programa</button>
         <button class="ex-btn" data-tab="saved">Programas salvos</button>
@@ -272,6 +305,40 @@ async function biblioteca(destino) {
     renderizar();
   }
 
+
+  function bibliotecaNeurologica(destino) {
+    let categoriaAtual = NEURO_CATEGORIES[0].key;
+    destino.innerHTML = `
+      <div class="ex-card">
+        <h3>Biblioteca de exercícios neurológicos</h3>
+        <p class="ex-muted">Conteúdo de apoio para adultos e idosos. Selecione uma condição ou pesquise um exercício.</p>
+        <input class="ex-field" id="neuro-search" type="search" placeholder="Buscar exercício ou objetivo..." aria-label="Buscar exercício">
+        <div class="ex-tabs" id="neuro-categories">${NEURO_CATEGORIES.map(c=>`<button class="ex-btn ${c.key===categoriaAtual?'active':''}" data-neuro-cat="${c.key}">${escapar(c.name)}</button>`).join('')}</div>
+        <p class="ex-muted" id="neuro-description"></p>
+        <p class="ex-muted" id="neuro-count"></p>
+      </div>
+      <div class="ex-grid" id="neuro-list"></div>
+      <div class="ex-card"><b>Orientação clínica:</b> Material educativo de apoio, não substitui avaliação fisioterapêutica, diagnóstico, prescrição individual ou protocolos institucionais. Séries e tempos são pontos de partida ilustrativos e precisam ser ajustados. Interromper diante de dor nova/intensa, tontura importante, falta de ar, dor torácica, alteração neurológica súbita ou instabilidade.</div>`;
+
+    const draw = () => {
+      const cat = NEURO_CATEGORIES.find(c=>c.key===categoriaAtual);
+      const query = (el('neuro-search').value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+      const items = NEURO_EXERCISES.filter(x=>(!query || x.slice(1).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(query)) && (query || x[0]===categoriaAtual));
+      el('neuro-description').textContent = query ? 'Resultados da busca em todas as categorias.' : cat.desc;
+      el('neuro-count').textContent = `${items.length} exercício(s) nesta visualização`;
+      el('neuro-list').innerHTML = items.map((x,i)=>`<article class="ex-card"><div class="ex-muted">${escapar(NEURO_CATEGORIES.find(c=>c.key===x[0]).name)}</div><h3>${escapar(x[1])}</h3><p><b>Objetivo:</b> ${escapar(x[2])}</p><p><b>Posição inicial:</b> ${escapar(x[3])}</p><p><b>Execução:</b> ${escapar(x[4])}</p><p><b>Dosagem sugerida:</b> ${escapar(x[5])}</p><p><b>Materiais:</b> ${escapar(x[6])}</p><p><b>Cuidados:</b> ${escapar(x[7])}</p><button class="ex-btn" data-print-neuro="${NEURO_EXERCISES.indexOf(x)}">Imprimir exercício</button></article>`).join('') || '<div class="ex-card ex-muted">Nenhum exercício encontrado.</div>';
+      el('neuro-list').querySelectorAll('[data-print-neuro]').forEach(b=>b.onclick=()=>{
+        const x=NEURO_EXERCISES[Number(b.dataset.printNeuro)];
+        const catName=NEURO_CATEGORIES.find(c=>c.key===x[0]).name;
+        const w=window.open('','_blank'); if(!w){alert('Permita pop-ups para imprimir.');return;}
+        w.document.write(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>${escapar(x[1])}</title><style>body{font:16px Arial;max-width:800px;margin:40px auto;color:#222;line-height:1.5}h1{color:#9b7837}h2{border-bottom:1px solid #ddd;padding-bottom:8px}@media print{body{margin:15mm}}</style><body><h1>Dra. Ana Paula Dourado — Fisioterapia</h1><p>${escapar(catName)}</p><h2>${escapar(x[1])}</h2><p><b>Objetivo:</b> ${escapar(x[2])}</p><p><b>Posição inicial:</b> ${escapar(x[3])}</p><p><b>Execução:</b> ${escapar(x[4])}</p><p><b>Dosagem sugerida:</b> ${escapar(x[5])}</p><p><b>Materiais:</b> ${escapar(x[6])}</p><p><b>Cuidados:</b> ${escapar(x[7])}</p><hr><small>Material educativo. A aplicação depende de avaliação e individualização pelo fisioterapeuta.</small><script>window.onload=()=>window.print()<\/script></body></html>`); w.document.close();
+      });
+    };
+    el('neuro-categories').querySelectorAll('[data-neuro-cat]').forEach(b=>b.onclick=()=>{categoriaAtual=b.dataset.neuroCat;el('neuro-categories').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));el('neuro-search').value='';draw();});
+    el('neuro-search').oninput=draw;
+    draw();
+  }
+
   async function renderizar() {
     const destino = el('exercise-content');
     if (!destino) return;
@@ -279,6 +346,7 @@ async function biblioteca(destino) {
     destino.innerHTML = '<div class="ex-card">Carregando...</div>';
 
     try {
+      if (abaAtual === 'neuro') bibliotecaNeurologica(destino);
       if (abaAtual === 'official') await biblioteca(destino);
       if (abaAtual === 'private') await meusVideos(destino);
       if (abaAtual === 'program') await montarPrograma(destino);

@@ -210,6 +210,17 @@
 #financeChart { display:block; width:100% !important; }
 .finance-chart-panel { background:linear-gradient(180deg,#fff 0%,#fdfcf9 100%); }
 
+
+/* Biblioteca de exercícios: integração visual com o sistema principal */
+#exercise-page{padding:0!important;color:var(--ink)!important}
+#exercise-page .ex-card{background:#fff!important;border:1px solid var(--line)!important;border-radius:13px!important;color:var(--ink)!important;box-shadow:0 2px 10px #00000006}
+#exercise-page .ex-muted{color:var(--muted)!important;opacity:1!important}
+#exercise-page .ex-btn{border:1px solid #c5a15a!important;color:#5d4720!important;background:#f8f4ea!important}
+#exercise-page .ex-btn.active{background:#c5a15a!important;color:#171717!important}
+#exercise-page .ex-field{background:#fff!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+#exercise-page .ex-video{background:#f3f0e9}
+#exercise-page h2{margin-top:0}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -232,7 +243,7 @@
 <div class="hint">Acesso restrito. Use o e-mail e a senha cadastrados no Supabase.</div>
 </section></div>
 <div id="app" class="app"><aside class="sidebar"><div class="brand"><img src="logo.png" alt=""><div><strong>Dra. Ana Paula Dourado</strong><small>FISIOTERAPIA</small></div></div>
-<nav class="nav"><button data-page="dashboard" class="active">▦ &nbsp; Visão geral</button><button data-page="patients">♙ &nbsp; Pacientes</button><button data-page="sessions">▣ &nbsp; Sessões</button><button data-page="finance">R$ &nbsp; Financeiro</button><button data-page="recovery">⚡ &nbsp; Recovery</button><button data-page="agenda">▦ &nbsp; Agenda</button></nav><div class="side-bottom">CREFITO: 450197-F<br><br><button class="secondary full" id="logout">Sair do sistema</button></div></aside>
+<nav class="nav"><button data-page="dashboard" class="active">▦ &nbsp; Visão geral</button><button data-page="patients">♙ &nbsp; Pacientes</button><button data-page="sessions">▣ &nbsp; Sessões</button><button data-page="finance">R$ &nbsp; Financeiro</button><button data-page="recovery">⚡ &nbsp; Recovery</button><button data-page="agenda">▦ &nbsp; Agenda</button><button data-page="exercicios">✚ &nbsp; Exercícios neurológicos</button></nav><div class="side-bottom">CREFITO: 450197-F<br><br><button class="secondary full" id="logout">Sair do sistema</button></div></aside>
 <main><header class="top" id="dashboardHeader"><div><h2 id="pageTitle">Visão geral</h2><p>Organize seus atendimentos em um só lugar.</p></div><div class="actions"><button class="secondary" id="exportBtn">Exportar backup</button><button id="quickAdd">+ Novo paciente</button></div></header>
 <div class="notice" id="dashboardNotice">Dados armazenados na nuvem Supabase. O acesso é protegido por autenticação e pelas políticas de segurança do banco.</div>
 <section id="dashboardPage"><div class="cards"><div class="card"><span>Pacientes cadastrados</span><strong id="kPatients">0</strong></div><div class="card"><span>Total de sessões contratadas</span><strong id="kTotalSessions">0</strong></div>
@@ -316,7 +327,8 @@ function showPage(p){
     sessions:'Sessões',
     finance:'Financeiro',
     recovery:'Recovery',
-    agenda:'Agenda'
+    agenda:'Agenda',
+    exercicios:'Exercícios neurológicos'
   })[p];
 
   $('dashboardHeader').classList.toggle('hidden',p!=='dashboard');
