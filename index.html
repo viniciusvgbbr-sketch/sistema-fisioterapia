@@ -521,6 +521,29 @@ async function loadData(){
  });
 }
 
+function dataLocalISO(valor){
+ if(!valor)return '';
+ const texto=String(valor);
+ return texto.length>=10?texto.slice(0,10):texto;
+}
+function sessaoDoPacoteAtual(p,s){
+ if(s.patient!==p.id||s.status!=='Realizada')return false;
+ if(p.model!=='Pacote')return true;
+ if(p.packageStartAt){
+  const inicio=Date.parse(p.packageStartAt);
+  const data=Date.parse(s.date);
+  if(Number.isFinite(inicio)&&Number.isFinite(data))return data>=inicio;
+ }
+ const inicioData=p.packageStart||dataLocalISO(p.created);
+ return dataLocalISO(s.date)>=inicioData;
+}
+function pagamentoDoPacoteAtual(p,x){
+ if(x.patient!==p.id||x.status!=='Recebido')return false;
+ if(p.model!=='Pacote')return true;
+ const inicioData=p.packageStart||dataLocalISO(p.created);
+ return dataLocalISO(x.date)>=inicioData;
+}
+
 function aplicarAjustesMensais(p, devido){
  if(p.model!=='Mensal')return devido;
 
@@ -538,12 +561,7 @@ function aplicarAjustesMensais(p, devido){
 }
 function render(){
  $('kPatients').textContent=data.patients.length;$('kSessions').textContent=data.sessions.filter(s=>s.status==='Realizada').length;const totalSessoesRestantes=data.patients.reduce((total,p)=>{
- const inicioPacote=p.packageStart||String(p.created||'').slice(0,10);
-   const realizadasPaciente=data.sessions.filter(s=>
- s.patient===p.id&&
- s.status==='Realizada'&&
- (p.model!=='Pacote'||String(s.date).slice(0,10)>=inicioPacote)
-).length;
+ const realizadasPaciente=data.sessions.filter(s=>sessaoDoPacoteAtual(p,s)).length;
  return total+(p.qty?Math.max(0,p.qty-realizadasPaciente):0);
 },0);
 $('kRemaining').textContent=totalSessoesRestantes;const totalSessoesContratadas=data.patients.reduce((total,p)=>total+(Number(p.qty)||0),0);
@@ -561,15 +579,8 @@ $('kMonth').textContent=money([
  ...data.recoveries
 ].filter(p=>p.status==='Recebido'&&p.date.startsWith(mesAtual)).reduce((a,p)=>a+Number(p.value||0),0));
 const totalAReceber=data.patients.reduce((total,p)=>{
- const inicioPacote=p.packageStart||String(p.created||'').slice(0,10);
-const realizadas=data.sessions.filter(s=>
- s.patient===p.id&&
- s.status==='Realizada'&&
- (p.model!=='Pacote'||(p.packageStartAt
- ? new Date(s.date)>=new Date(p.packageStartAt)
- : String(s.date).slice(0,10)>=inicioPacote))
-).length;
- const recebidos=data.payments.filter(x=>x.patient===p.id&&x.status==='Recebido'&&(p.model!=='Pacote'||(p.packageStartAt?new Date(x.date+'T12:00:00')>=new Date(p.packageStartAt):String(x.date).slice(0,10)>=inicioPacote))).reduce((s,x)=>s+x.value,0); let devido=0;
+ const realizadas=data.sessions.filter(s=>sessaoDoPacoteAtual(p,s)).length;
+ const recebidos=data.payments.filter(x=>pagamentoDoPacoteAtual(p,x)).reduce((s,x)=>s+x.value,0); let devido=0;
 
  if(p.model==='Por sessão'){
   devido=realizadas*p.value;
@@ -616,19 +627,10 @@ const valorTotalContratado=valorPacientes+valorRecovery;
 
 $('kTotal').textContent=money(valorTotalContratado);
  let q=($('patientSearch').value||'').toLowerCase();$('patientRows').innerHTML=data.patients.filter(p=>p.name.toLowerCase().includes(q)).map(p=>{
-const inicioPacote=p.packageStart||String(p.created||'').slice(0,10);
-const realizadas=data.sessions.filter(s=>
- s.patient===p.id&&
- s.status==='Realizada'&&
- (p.model!=='Pacote'||String(s.date).slice(0,10)>=inicioPacote)
-).length;
+const realizadas=data.sessions.filter(s=>sessaoDoPacoteAtual(p,s)).length;
 const percentual=p.qty?Math.min(realizadas/p.qty*100,100):0;
 const restantes=p.qty?Math.max(p.qty-realizadas,0):null;
-const recebidos=data.payments.filter(x=>
- x.patient===p.id&&
- x.status==='Recebido'&&
- (p.model!=='Pacote'||String(x.date).slice(0,10)>=inicioPacote)
-).reduce((s,x)=>s+Number(x.value||0),0);let devido=0;
+const recebidos=data.payments.filter(x=>pagamentoDoPacoteAtual(p,x)).reduce((s,x)=>s+Number(x.value||0),0);let devido=0;
 if(p.model==='Por sessão'){
  devido=realizadas*p.value;
 }else if(p.model==='Pacote'){
