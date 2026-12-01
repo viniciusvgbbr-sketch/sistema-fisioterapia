@@ -397,6 +397,7 @@ el('private-upload').onclick = async () => {
 
   
 
+
 async function programasSalvos(destino) {
   const eu = usuario();
 
@@ -408,15 +409,26 @@ async function programasSalvos(destino) {
 
   if (error) throw error;
 
+  destino.innerHTML = `
+    <div class="ex-card">
+      <h3>Programas salvos</h3>
+      <p class="ex-muted">Acompanhe os exercícios realizados pelos pacientes, edite e compartilhe os programas.</p>
+    </div>
+    <div id="saved-program-list"></div>
+    <div id="saved-program-editor"></div>`;
+
+  const lista = el('saved-program-list');
+  const editor = el('saved-program-editor');
+
   if (!programas?.length) {
-    destino.innerHTML = `
+    lista.innerHTML = `
       <div class="ex-card">
-        <h3>Programas salvos</h3>
         <p class="ex-muted">Você ainda não criou nenhum programa.</p>
       </div>`;
     return;
   }
 
+  const idsProgramas = programas.map(p => p.id);
   const idsPacientes = [...new Set(programas.map(p => p.patient_id))];
 
   const { data: pacientes, error: erroPacientes } = await cliente()
@@ -429,41 +441,199 @@ async function programasSalvos(destino) {
 
   const nomes = new Map((pacientes || []).map(p => [p.id, p.name]));
 
-  destino.innerHTML = `
-    <div class="ex-card">
-      <h3>Programas salvos</h3>
-      <p class="ex-muted">Consulte, edite e compartilhe os programas dos pacientes.</p>
-    </div>
-    <div id="saved-program-list"></div>
-    <div id="saved-program-editor"></div>`;
+  // Busca todos os exercícios dos programas.
+  const { data: todosItens, error: erroItens } = await cliente()
+    .from('exercise_program_items')
+    .select('*')
+    .in('program_id', idsProgramas)
+    .eq('owner_id', eu.id)
+    .order('position');
 
-  const lista = el('saved-program-list');
-  const editor = el('saved-program-editor');
+  if (erroItens) throw erroItens;
+
+  // Busca as conclusões registradas pelos pacientes.
+  const { data: conclusoes, error: erroConclusoes } = await cliente()
+    .from('exercise_program_completions')
+    .select('program_id,program_item_id,completed_at')
+    .in('program_id', idsProgramas);
+
+  if (erroConclusoes) throw erroConclusoes;
+
+  const mapaConclusoes = new Map(
+    (conclusoes || []).map(c => [c.program_item_id, c])
+  );
+
+  const idsPrivados = [...new Set(
+    (todosItens || []).map(i => i.exercise_video_id).filter(Boolean)
+  )];
+
+  const idsOficiais = [...new Set(
+    (todosItens || []).map(i => i.official_exercise_id).filter(Boolean)
+  )];
+
+  let privados = [];
+  let oficiais = [];
+
+  if (idsPrivados.length) {
+    const resultado = await cliente()
+      .from('exercise_videos')
+      .select('id,title,category')
+      .in('id', idsPrivados)
+      .eq('owner_id', eu.id);
+
+    if (resultado.error) throw resultado.error;
+    privados = resultado.data || [];
+  }
+
+  if (idsOficiais.length) {
+    const resultado = await cliente()
+      .from('exercise_library')
+      .select('id,title,category')
+      .in('id', idsOficiais);
+
+    if (resultado.error) throw resultado.error;
+    oficiais = resultado.data || [];
+  }
+
+  const exercicios = new Map([
+    ...privados.map(x => [x.id, x]),
+    ...oficiais.map(x => [x.id, x])
+  ]);
+
+  const itensPorPrograma = new Map();
+
+  for (const item of todosItens || []) {
+    if (!itensPorPrograma.has(item.program_id)) {
+      itensPorPrograma.set(item.program_id, []);
+    }
+
+    itensPorPrograma.get(item.program_id).push(item);
+  }
+
+  const dataHora = valor => {
+    if (!valor) return '';
+
+    return new Date(valor).toLocaleString('pt-BR', {
+      dateStyle: 'short',
+      timeStyle: 'short'
+    });
+  };
 
   const desenharLista = () => {
-    lista.innerHTML = programas.map(p => `
-      <article class="ex-card">
-        <h3>${escapar(p.title)}</h3>
-        <p><b>Paciente:</b> ${escapar(nomes.get(p.patient_id) || 'Paciente não encontrado')}</p>
-        <p class="ex-muted">
-          Criado em ${new Date(p.created_at).toLocaleDateString('pt-BR')}
-        </p>
-        <p>Compartilhamento: <b>${p.share_enabled ? 'Ativado' : 'Desativado'}</b></p>
-        <div class="ex-actions">
-          <button class="ex-btn" data-edit="${p.id}">Editar programa</button>
-          <button class="ex-btn" data-share="${p.id}">
-            ${p.share_enabled ? 'Copiar link' : 'Ativar compartilhamento'}
-          </button>
-          <button class="ex-btn" data-disable="${p.id}" ${p.share_enabled ? '' : 'disabled'}>
-            Desativar link
-          </button>
-        </div>
-      </article>
-    `).join('');
+    lista.innerHTML = programas.map(p => {
+      const itens = itensPorPrograma.get(p.id) || [];
+
+      const concluidos = itens.filter(i =>
+        mapaConclusoes.has(i.id)
+      );
+
+      const pendentes = itens.length - concluidos.length;
+
+      const porcentagem = itens.length
+        ? Math.round(concluidos.length / itens.length * 100)
+        : 0;
+
+      return `
+        <article class="ex-card">
+
+          <h3>${escapar(p.title)}</h3>
+
+          <p><b>Paciente:</b> ${
+            escapar(nomes.get(p.patient_id) || 'Paciente não encontrado')
+          }</p>
+
+          <p class="ex-muted">
+            Criado em ${new Date(p.created_at).toLocaleDateString('pt-BR')}
+          </p>
+
+          <div style="background:#29251d;padding:12px;border-radius:9px;margin:12px 0">
+            <b style="color:#e8c77d">Acompanhamento do paciente</b>
+
+            <p style="margin:8px 0">
+              <span style="color:#9fe0a9">✓ ${concluidos.length} concluídos</span>
+              &nbsp; | &nbsp;
+              <span style="color:#e8c77d">${pendentes} pendentes</span>
+            </p>
+
+            <div style="height:9px;background:#444;border-radius:20px;overflow:hidden">
+              <div style="height:100%;width:${porcentagem}%;background:#9b7837;border-radius:20px"></div>
+            </div>
+
+            <p class="ex-muted" style="margin-bottom:0">
+              ${porcentagem}% concluído
+            </p>
+
+            <div style="margin-top:12px">
+              ${
+                itens.length
+                  ? itens.map((item, index) => {
+                      const exercicio = exercicios.get(
+                        item.exercise_video_id || item.official_exercise_id
+                      );
+
+                      const conclusao = mapaConclusoes.get(item.id);
+                      const concluido = Boolean(conclusao);
+
+                      return `
+                        <div style="border-top:1px solid #514329;padding:10px 0">
+                          <b>${index + 1}. ${
+                            escapar(exercicio?.title || 'Exercício')
+                          }</b>
+
+                          <div style="font-size:13px;margin-top:5px;color:${
+                            concluido ? '#9fe0a9' : '#e8c77d'
+                          }">
+                            ${
+                              concluido
+                                ? '✓ Concluído'
+                                : '○ Pendente'
+                            }
+                          </div>
+
+                          ${
+                            concluido
+                              ? `<div class="ex-muted">Realizado em ${dataHora(conclusao.completed_at)}</div>`
+                              : ''
+                          }
+                        </div>
+                      `;
+                    }).join('')
+                  : '<p class="ex-muted">Nenhum exercício neste programa.</p>'
+              }
+            </div>
+          </div>
+
+          <p>Compartilhamento:
+            <b>${p.share_enabled ? 'Ativado' : 'Desativado'}</b>
+          </p>
+
+          <div class="ex-actions">
+            <button class="ex-btn" data-edit="${escapar(p.id)}">
+              Editar programa
+            </button>
+
+            <button class="ex-btn" data-share="${escapar(p.id)}">
+              ${p.share_enabled ? 'Copiar link' : 'Ativar compartilhamento'}
+            </button>
+
+            <button class="ex-btn" data-disable="${escapar(p.id)}"
+              ${p.share_enabled ? '' : 'disabled'}>
+              Desativar link
+            </button>
+
+            <button class="ex-btn" data-delete-program="${escapar(p.id)}"
+              style="border-color:#a94442;color:#ffaaaa">
+              Excluir programa
+            </button>
+          </div>
+        </article>
+      `;
+    }).join('');
   };
 
   desenharLista();
 
+  // Editar programa.
   lista.querySelectorAll('[data-edit]').forEach(botao => {
     botao.onclick = async () => {
       const p = programas.find(x => x.id === botao.dataset.edit);
@@ -472,85 +642,51 @@ async function programasSalvos(destino) {
       editor.innerHTML = '<div class="ex-card">Carregando programa...</div>';
 
       try {
-        const { data: itens, error: erroItens } = await cliente()
-          .from('exercise_program_items')
-          .select('*')
-          .eq('program_id', p.id)
-          .eq('owner_id', eu.id)
-          .order('position');
-
-        if (erroItens) throw erroItens;
-
-        const idsPrivados = (itens || [])
-          .map(i => i.exercise_video_id).filter(Boolean);
-
-        const idsOficiais = (itens || [])
-          .map(i => i.official_exercise_id).filter(Boolean);
-
-        let privados = [];
-        let oficiais = [];
-
-        if (idsPrivados.length) {
-          const resultado = await cliente()
-            .from('exercise_videos')
-            .select('id,title,category')
-            .in('id', idsPrivados)
-            .eq('owner_id', eu.id);
-
-          if (resultado.error) throw resultado.error;
-          privados = resultado.data || [];
-        }
-
-        if (idsOficiais.length) {
-          const resultado = await cliente()
-            .from('exercise_library')
-            .select('id,title,category')
-            .in('id', idsOficiais);
-
-          if (resultado.error) throw resultado.error;
-          oficiais = resultado.data || [];
-        }
-
-        const exercicios = new Map([
-          ...privados.map(x => [x.id, x]),
-          ...oficiais.map(x => [x.id, x])
-        ]);
+        const itens = itensPorPrograma.get(p.id) || [];
 
         editor.innerHTML = `
           <div class="ex-card">
             <h3>Editar programa</h3>
+
             <label>Nome do programa
-              <input class="ex-field" id="edit-program-title" maxlength="150"
-                value="${escapar(p.title)}">
+              <input class="ex-field" id="edit-program-title"
+                maxlength="150" value="${escapar(p.title)}">
             </label>
+
             <label>Orientações gerais
               <textarea class="ex-field" id="edit-program-instructions" rows="3">${escapar(p.instructions || '')}</textarea>
             </label>
+
             <h3>Exercícios</h3>
+
             <div id="edit-program-items">
-              ${(itens || []).map((item, i) => {
+              ${itens.map((item, i) => {
                 const exercicio = exercicios.get(
                   item.exercise_video_id || item.official_exercise_id
                 );
+
                 return `
                   <div class="ex-item">
                     <b>${escapar(exercicio?.title || 'Exercício')}</b>
-                    <p class="ex-muted">${escapar(exercicio?.category || '')}</p>
+
                     <label>Séries
                       <input class="ex-field" type="number" min="1"
                         data-edit-field="sets" data-edit-index="${i}"
                         value="${item.sets ?? ''}">
                     </label>
+
                     <label>Repetições
                       <input class="ex-field"
                         data-edit-field="reps" data-edit-index="${i}"
                         value="${escapar(item.reps || '')}">
                     </label>
+
                     <label>Duração (segundos)
                       <input class="ex-field" type="number" min="0"
                         data-edit-field="duration_seconds" data-edit-index="${i}"
                         value="${item.duration_seconds ?? ''}">
                     </label>
+
                     <label>Orientações
                       <textarea class="ex-field"
                         data-edit-field="notes" data-edit-index="${i}">${escapar(item.notes || '')}</textarea>
@@ -558,6 +694,7 @@ async function programasSalvos(destino) {
                   </div>`;
               }).join('')}
             </div>
+
             <div class="ex-actions">
               <button class="ex-btn" id="edit-program-save">Salvar alterações</button>
               <button class="ex-btn" id="edit-program-cancel">Cancelar</button>
@@ -637,6 +774,7 @@ async function programasSalvos(destino) {
     };
   });
 
+  // Ativar compartilhamento ou copiar link.
   lista.querySelectorAll('[data-share]').forEach(botao => {
     botao.onclick = async () => {
       const p = programas.find(x => x.id === botao.dataset.share);
@@ -657,6 +795,11 @@ async function programasSalvos(destino) {
         p.share_enabled = true;
       }
 
+      if (!p.share_token) {
+        alert('Este programa não possui código de compartilhamento.');
+        return;
+      }
+
       const link = `${location.origin}/programa.html?token=${p.share_token}`;
 
       try {
@@ -670,6 +813,7 @@ async function programasSalvos(destino) {
     };
   });
 
+  // Desativar compartilhamento.
   lista.querySelectorAll('[data-disable]').forEach(botao => {
     botao.onclick = async () => {
       const p = programas.find(x => x.id === botao.dataset.disable);
@@ -688,6 +832,44 @@ async function programasSalvos(destino) {
 
       alert('Compartilhamento desativado.');
       renderizar();
+    };
+  });
+
+  // Excluir programa e seus exercícios.
+  lista.querySelectorAll('[data-delete-program]').forEach(botao => {
+    botao.onclick = async () => {
+      const p = programas.find(x => x.id === botao.dataset.deleteProgram);
+      if (!p) return;
+
+      const confirmado = confirm(
+        `Deseja realmente excluir o programa "${p.title}"?\n\n` +
+        'Os exercícios vinculados, o histórico de conclusões e o link compartilhado também serão removidos.\n\n' +
+        'Essa ação não poderá ser desfeita.'
+      );
+
+      if (!confirmado) return;
+
+      botao.disabled = true;
+      botao.textContent = 'Excluindo...';
+
+      try {
+        const { error } = await cliente()
+          .from('exercise_programs')
+          .delete()
+          .eq('id', p.id)
+          .eq('owner_id', eu.id);
+
+        if (error) throw error;
+
+        alert('Programa excluído com sucesso!');
+        editor.innerHTML = '';
+        renderizar();
+
+      } catch (erro) {
+        alert('Não foi possível excluir: ' + (erro.message || erro));
+        botao.disabled = false;
+        botao.textContent = 'Excluir programa';
+      }
     };
   });
 }
