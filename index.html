@@ -230,8 +230,8 @@
 </section></div>
 <div id="app" class="app"><aside class="sidebar"><div class="brand"><img src="logo.png" alt=""><div><strong>Dra. Ana Paula Dourado</strong><small>FISIOTERAPIA</small></div></div>
 <nav class="nav"><button data-page="dashboard" class="active">▦ &nbsp; Visão geral</button><button data-page="patients">♙ &nbsp; Pacientes</button><button data-page="sessions">▣ &nbsp; Sessões</button><button data-page="finance">R$ &nbsp; Financeiro</button><button data-page="recovery">⚡ &nbsp; Recovery</button><button data-page="agenda">▦ &nbsp; Agenda</button></nav><div class="side-bottom">CREFITO: 450197-F<br><br><button class="secondary full" id="logout">Sair do sistema</button></div></aside>
-<main><header class="top"><div><h2 id="pageTitle">Visão geral</h2><p>Organize seus atendimentos em um só lugar.</p></div><div class="actions"><button class="secondary" id="exportBtn">Exportar backup</button><button id="quickAdd">+ Novo paciente</button></div></header>
-<div class="notice">Dados armazenados na nuvem Supabase. O acesso é protegido por autenticação e pelas políticas de segurança do banco.</div>
+<main><header class="top" id="dashboardHeader"><div><h2 id="pageTitle">Visão geral</h2><p>Organize seus atendimentos em um só lugar.</p></div><div class="actions"><button class="secondary" id="exportBtn">Exportar backup</button><button id="quickAdd">+ Novo paciente</button></div></header>
+<div class="notice" id="dashboardNotice">Dados armazenados na nuvem Supabase. O acesso é protegido por autenticação e pelas políticas de segurança do banco.</div>
 <section id="dashboardPage"><div class="cards"><div class="card"><span>Pacientes cadastrados</span><strong id="kPatients">0</strong></div><div class="card"><span>Total de sessões contratadas</span><strong id="kTotalSessions">0</strong></div>
 <div class="card"><span>Sessões realizadas</span><strong id="kSessions">0</strong></div><div class="card"><span>Sessões restantes</span><strong id="kRemaining">0</strong></div><div class="card"><span>Recebido</span><strong id="kPaid">R$ 0,00</strong></div><div class="card"><span>Recebido neste mês</span><strong id="kMonth">R$ 0,00</strong></div><div class="card"><span>A receber</span><strong id="kDue">R$ 0,00</strong></div><div class="card"><span>Valor total contratado</span><strong id="kTotal">R$ 0,00</strong></div></div><div class="grid2"><div class="panel"><h3>Próximos atendimentos</h3><div id="nextList" class="empty">Nenhum atendimento agendado.</div></div><div class="panel"><h3>Atalhos</h3><div class="actions"><button onclick="showPage('patients')">Cadastrar paciente</button><button class="secondary" onclick="showPage('sessions')">Registrar sessão</button><button class="secondary" onclick="showPage('finance')">Ver financeiro</button></div></div></div></section>
 <section id="patientsPage" class="hidden"><div class="panel"><div class="toolbar"><h3>Pacientes</h3><input id="patientSearch" placeholder="Buscar paciente..."></div><form id="patientForm" class="formgrid"><input type="hidden" id="pId"><div><label>Nome completo *</label><input id="pName" required></div><div><label>Telefone</label><input id="pPhone" placeholder="(00) 00000-0000"></div><div><label>Data de nascimento</label><input id="pBirth" type="date"></div><div><label>Modelo de cobrança</label><select id="pModel"><option>Por sessão</option><option>Pacote</option><option>Mensal</option></select></div><div><label>Valor combinado (R$)</label><input id="pValue" type="number" min="0" step=".01"></div><div><label>Quantidade no pacote</label><input id="pQty" type="number" min="1"></div><div class="wide"><label>Observações administrativas</label><textarea id="pNotes" rows="2"></textarea></div><div class="wide actions"><button>Salvar paciente</button><button type="button" class="secondary" id="cancelPatient">Limpar</button></div></form><div id="patientError" class="error"></div></div><div class="panel"><h3>Lista de pacientes</h3><div class="table-wrap"><table><thead><tr><th>Nome</th><th>Telefone</th><th>Cobrança</th><th>Valor combinado</th><th>Pacote</th><th>Realizadas</th><th>Restantes</th><th>Em aberto</th><th>Ações</th></tr></thead><tbody id="patientRows"></tbody></table></div></div></section>
@@ -298,9 +298,25 @@ const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5TB6I5sJgjktuMyts_p1-A_8Orr_YZK
 const $=id=>document.getElementById(id), money=v=>(Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 let sb=null, user=null, data={patients:[],sessions:[],payments:[],recoveries:[]};function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function showPage(p){
-['dashboard','patients','sessions','finance','recovery','agenda'].forEach(x=>$(x+'Page').classList.toggle('hidden',x!==p));
-document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));
-$('pageTitle').textContent=({dashboard:'Visão geral',patients:'Pacientes',sessions:'Sessões',finance:'Financeiro',recovery:'Recovery',agenda:'Agenda'})[p]
+  ['dashboard','patients','sessions','finance','recovery','agenda'].forEach(x=>{
+    $(x+'Page').classList.toggle('hidden',x!==p);
+  });
+
+  document.querySelectorAll('.nav button').forEach(b=>{
+    b.classList.toggle('active',b.dataset.page===p);
+  });
+
+  $('pageTitle').textContent=({
+    dashboard:'Visão geral',
+    patients:'Pacientes',
+    sessions:'Sessões',
+    finance:'Financeiro',
+    recovery:'Recovery',
+    agenda:'Agenda'
+  })[p];
+
+  $('dashboardHeader').classList.toggle('hidden',p!=='dashboard');
+  $('dashboardNotice').classList.toggle('hidden',p!=='dashboard');
 }
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 function patientName(id){return data.patients.find(p=>p.id===id)?.name||'Paciente não encontrado'}
