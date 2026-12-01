@@ -282,9 +282,23 @@ async function biblioteca(destino) {
     if (typeof original === 'function' && !original.__exercicios) {
       const novo = function(paginaNome, ...args) {
         const resultado = original.call(this, paginaNome, ...args);
-        if (el('exercise-page')) {
-          if (/exercicios|exercises/i.test(String(paginaNome))) mostrarPagina();
-          else el('exercise-page').style.display = 'none';
+        const paginaExercicios = el('exercise-page');
+
+        if (paginaExercicios) {
+          // A navegação principal controla a visibilidade pelas classes .hidden.
+          // Remover estilos inline antigos evita que uma tela continue invisível
+          // depois de sair da biblioteca de exercícios.
+          document.querySelectorAll('main > section').forEach(secao => {
+            if (secao.id !== 'exercise-page') {
+              secao.style.removeProperty('display');
+            }
+          });
+
+          if (/exercicios|exercises/i.test(String(paginaNome))) {
+            mostrarPagina();
+          } else {
+            paginaExercicios.style.display = 'none';
+          }
         }
         return resultado;
       };
@@ -297,10 +311,8 @@ async function biblioteca(destino) {
     const pagina = el('exercise-page');
     if (!pagina) return;
 
-    document.querySelectorAll('main > section,#main-content > section').forEach(s => {
-      if (s.id !== 'exercise-page') s.style.display = 'none';
-    });
-
+    // As demais seções são ocultadas por showPage() usando a classe .hidden.
+    // Não aplicar display:none inline nelas, pois isso impede sua reexibição.
     pagina.style.display = 'block';
     renderizar();
   }
