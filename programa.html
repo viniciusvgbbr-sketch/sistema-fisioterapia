@@ -4,29 +4,202 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#9b7837">
+<meta name="theme-color" content="#101010">
 <title>Meu programa de exercícios</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101010;color:#f4f4f4;font-family:Arial,sans-serif}
-header{background:#191919;border-bottom:2px solid #9b7837;padding:22px 16px;text-align:center}
-header h1{font-size:22px;margin:0;color:#e8c77d}
-main{max-width:850px;margin:24px auto;padding:0 14px}
-.card{background:#1c1c1c;border:1px solid #514329;border-radius:12px;padding:18px;margin-bottom:15px}
-h2{color:#e8c77d;font-size:20px;margin-top:0}
-h3{margin:0 0 8px}
-.video{width:100%;max-height:420px;background:#000;border-radius:9px;margin-top:12px}
-.meta{color:#d8bd83;font-size:14px;margin:10px 0}
-.note{background:#29251d;padding:12px;border-radius:8px;margin-top:10px;white-space:pre-wrap}
-.muted{color:#aaa;line-height:1.5}
-#status{text-align:center;padding:35px 12px}
-footer{text-align:center;color:#888;font-size:12px;padding:25px}
+
+body{
+  margin:0;
+  background:#101010;
+  color:#f4f4f4;
+  font-family:Arial,sans-serif;
+  line-height:1.5;
+}
+
+header{
+  background:linear-gradient(135deg,#191919,#252016);
+  border-bottom:2px solid #9b7837;
+  padding:28px 16px;
+  text-align:center;
+}
+
+header h1{
+  font-size:25px;
+  margin:0;
+  color:#e8c77d;
+}
+
+header p{
+  margin:7px 0 0;
+  color:#bbb;
+  font-size:14px;
+}
+
+main{
+  width:100%;
+  max-width:760px;
+  margin:24px auto;
+  padding:0 14px;
+}
+
+.card{
+  background:#1c1c1c;
+  border:1px solid #514329;
+  border-radius:16px;
+  padding:18px;
+  margin-bottom:18px;
+  box-shadow:0 5px 18px #0005;
+}
+
+.program-title{
+  border-left:4px solid #c5a15a;
+}
+
+h2{
+  color:#e8c77d;
+  font-size:22px;
+  margin:0 0 10px;
+}
+
+h3{
+  font-size:19px;
+  margin:0;
+  color:#fff;
+}
+
+.exercise-number{
+  color:#c5a15a;
+  font-size:12px;
+  font-weight:bold;
+  text-transform:uppercase;
+  letter-spacing:1px;
+  margin-bottom:7px;
+}
+
+.category{
+  display:inline-block;
+  color:#e8c77d;
+  background:#342d20;
+  border:1px solid #66512c;
+  padding:5px 11px;
+  border-radius:20px;
+  font-size:12px;
+  margin-top:10px;
+}
+
+.video{
+  display:block;
+  width:100%;
+  max-height:430px;
+  background:#000;
+  border-radius:12px;
+  margin-top:16px;
+  object-fit:contain;
+}
+
+.description{
+  color:#c7c7c7;
+  font-size:14px;
+  margin:13px 0 0;
+}
+
+.details{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:9px;
+  margin-top:17px;
+}
+
+.detail{
+  background:#29251d;
+  border:1px solid #55472c;
+  border-radius:10px;
+  padding:12px 7px;
+  text-align:center;
+  min-width:0;
+}
+
+.detail strong{
+  display:block;
+  color:#e8c77d;
+  font-size:20px;
+  overflow-wrap:anywhere;
+}
+
+.detail span{
+  display:block;
+  color:#bbb;
+  font-size:11px;
+  margin-top:3px;
+}
+
+.note{
+  background:#29251d;
+  border-left:3px solid #c5a15a;
+  padding:13px;
+  border-radius:8px;
+  margin-top:15px;
+  white-space:pre-wrap;
+  color:#eee;
+  font-size:14px;
+}
+
+.note-title{
+  color:#e8c77d;
+  font-size:12px;
+  font-weight:bold;
+  margin-bottom:5px;
+  text-transform:uppercase;
+}
+
+.muted{
+  color:#aaa;
+  line-height:1.5;
+}
+
+.credit{
+  color:#888;
+  font-size:11px;
+  margin-top:12px;
+}
+
+#status{
+  text-align:center;
+  padding:30px 15px;
+}
+
+footer{
+  text-align:center;
+  color:#999;
+  font-size:12px;
+  padding:25px 18px 35px;
+  border-top:1px solid #292929;
+  margin-top:30px;
+}
+
+@media(max-width:420px){
+  header{padding:23px 14px}
+  header h1{font-size:22px}
+  main{margin:18px auto;padding:0 11px}
+  .card{padding:15px;border-radius:13px}
+  h2{font-size:20px}
+  h3{font-size:17px}
+  .details{gap:6px}
+  .detail{padding:10px 4px}
+  .detail strong{font-size:18px}
+  .detail span{font-size:10px}
+  .video{max-height:350px}
+}
 </style>
 </head>
+
 <body>
+
 <header>
   <h1>Meu programa de exercícios</h1>
-  <p class="muted">Orientações para realizar em casa</p>
+  <p>Orientações para realizar em casa</p>
 </header>
 
 <main>
@@ -47,7 +220,11 @@ const programBox = document.getElementById('program');
 
 function escapar(valor) {
   return String(valor ?? '').replace(/[&<>"']/g, c => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
   }[c]));
 }
 
@@ -81,48 +258,117 @@ async function carregarPrograma() {
     statusBox.remove();
 
     let html = `
-      <section class="card">
+      <section class="card program-title">
         <h2>${escapar(dados.title)}</h2>
-        ${dados.instructions ? `<div class="note">${escapar(dados.instructions)}</div>` : ''}
+        ${dados.instructions ? `
+          <div class="note">
+            <div class="note-title">Orientações gerais</div>
+            ${escapar(dados.instructions)}
+          </div>
+        ` : ''}
       </section>
     `;
+
+    let numero = 0;
 
     for (const item of dados.items || []) {
       const exercicio = item.private_exercise || item.official_exercise;
 
       if (!exercicio) continue;
 
+      numero++;
+
       const videoUrl = exercicio.video_url || '';
 
       html += `
         <article class="card">
-          <h3>${escapar(exercicio.title)}</h3>
-          <div class="meta">${escapar(exercicio.category || '')}</div>
-          ${exercicio.description ? `<p class="muted">${escapar(exercicio.description)}</p>` : ''}
-          <div class="meta">
-            ${item.sets ? `${escapar(item.sets)} séries` : ''}
-            ${item.reps ? ` · ${escapar(item.reps)} repetições` : ''}
-            ${item.duration_seconds ? ` · ${escapar(item.duration_seconds)} segundos` : ''}
+
+          <div class="exercise-number">
+            Exercício ${numero}
           </div>
-          ${videoUrl ? `<video class="video" controls playsinline preload="metadata" src="${escapar(videoUrl)}"></video>` : ''}
-          ${item.notes ? `<div class="note">${escapar(item.notes)}</div>` : ''}
-          ${exercicio.attribution ? `<p class="muted">Crédito: ${escapar(exercicio.attribution)}</p>` : ''}
+
+          <h3>${escapar(exercicio.title)}</h3>
+
+          ${exercicio.category ? `
+            <span class="category">
+              ${escapar(exercicio.category)}
+            </span>
+          ` : ''}
+
+          ${videoUrl ? `
+            <video
+              class="video"
+              controls
+              playsinline
+              preload="metadata"
+              src="${escapar(videoUrl)}">
+            </video>
+          ` : ''}
+
+          ${exercicio.description ? `
+            <p class="description">
+              ${escapar(exercicio.description)}
+            </p>
+          ` : ''}
+
+          <div class="details">
+            ${item.sets ? `
+              <div class="detail">
+                <strong>${escapar(item.sets)}</strong>
+                <span>Séries</span>
+              </div>
+            ` : ''}
+
+            ${item.reps ? `
+              <div class="detail">
+                <strong>${escapar(item.reps)}</strong>
+                <span>Repetições</span>
+              </div>
+            ` : ''}
+
+            ${item.duration_seconds ? `
+              <div class="detail">
+                <strong>${escapar(item.duration_seconds)}s</strong>
+                <span>Duração</span>
+              </div>
+            ` : ''}
+          </div>
+
+          ${item.notes ? `
+            <div class="note">
+              <div class="note-title">Orientação da fisioterapeuta</div>
+              ${escapar(item.notes)}
+            </div>
+          ` : ''}
+
+          ${exercicio.attribution ? `
+            <p class="credit">
+              Crédito: ${escapar(exercicio.attribution)}
+            </p>
+          ` : ''}
+
         </article>
       `;
     }
 
-    programBox.innerHTML = html;
-
-    if (!dados.items?.length) {
-      programBox.innerHTML = '<div class="card">Este programa ainda não possui exercícios.</div>';
+    if (numero === 0) {
+      programBox.innerHTML = `
+        <div class="card">
+          Este programa ainda não possui exercícios.
+        </div>
+      `;
+    } else {
+      programBox.innerHTML = html;
     }
 
   } catch (erro) {
-    statusBox.textContent = erro.message || 'Erro ao carregar o programa.';
+    statusBox.textContent =
+      erro.message || 'Erro ao carregar o programa.';
   }
 }
 
 carregarPrograma();
 </script>
+
 </body>
 </html>
