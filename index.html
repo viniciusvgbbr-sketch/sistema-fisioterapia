@@ -324,6 +324,16 @@ function showPage(p){
 }
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 function patientName(id){return data.patients.find(p=>p.id===id)?.name||'Paciente não encontrado'}
+function sessionBelongsToCurrentPackage(patient, session){
+ if(patient.model!=='Pacote')return true;
+ if(patient.packageStartAt){
+  const sessionTime=new Date(session.date).getTime();
+  const packageTime=new Date(patient.packageStartAt).getTime();
+  return Number.isFinite(sessionTime)&&Number.isFinite(packageTime)&&sessionTime>=packageTime;
+ }
+ const start=patient.packageStart||String(patient.created||'').slice(0,10);
+ return String(session.date||'').slice(0,10)>=start;
+}
 function msg(id,e){$(id).textContent=e?.message||String(e||'');}
 
 async function loadData(){
@@ -521,29 +531,6 @@ async function loadData(){
  });
 }
 
-function dataLocalISO(valor){
- if(!valor)return '';
- const texto=String(valor);
- return texto.length>=10?texto.slice(0,10):texto;
-}
-function sessaoDoPacoteAtual(p,s){
- if(s.patient!==p.id||s.status!=='Realizada')return false;
- if(p.model!=='Pacote')return true;
- if(p.packageStartAt){
-  const inicio=Date.parse(p.packageStartAt);
-  const data=Date.parse(s.date);
-  if(Number.isFinite(inicio)&&Number.isFinite(data))return data>=inicio;
- }
- const inicioData=p.packageStart||dataLocalISO(p.created);
- return dataLocalISO(s.date)>=inicioData;
-}
-function pagamentoDoPacoteAtual(p,x){
- if(x.patient!==p.id||x.status!=='Recebido')return false;
- if(p.model!=='Pacote')return true;
- const inicioData=p.packageStart||dataLocalISO(p.created);
- return dataLocalISO(x.date)>=inicioData;
-}
-
 function aplicarAjustesMensais(p, devido){
  if(p.model!=='Mensal')return devido;
 
@@ -561,7 +548,12 @@ function aplicarAjustesMensais(p, devido){
 }
 function render(){
  $('kPatients').textContent=data.patients.length;$('kSessions').textContent=data.sessions.filter(s=>s.status==='Realizada').length;const totalSessoesRestantes=data.patients.reduce((total,p)=>{
- const realizadasPaciente=data.sessions.filter(s=>sessaoDoPacoteAtual(p,s)).length;
+ const inicioPacote=p.packageStart||String(p.created||'').slice(0,10);
+   const realizadasPaciente=data.sessions.filter(s=>
+ s.patient===p.id&&
+ s.status==='Realizada'&&
+ sessionBelongsToCurrentPackage(p,s)
+).length;
  return total+(p.qty?Math.max(0,p.qty-realizadasPaciente):0);
 },0);
 $('kRemaining').textContent=totalSessoesRestantes;const totalSessoesContratadas=data.patients.reduce((total,p)=>total+(Number(p.qty)||0),0);
@@ -579,8 +571,13 @@ $('kMonth').textContent=money([
  ...data.recoveries
 ].filter(p=>p.status==='Recebido'&&p.date.startsWith(mesAtual)).reduce((a,p)=>a+Number(p.value||0),0));
 const totalAReceber=data.patients.reduce((total,p)=>{
- const realizadas=data.sessions.filter(s=>sessaoDoPacoteAtual(p,s)).length;
- const recebidos=data.payments.filter(x=>pagamentoDoPacoteAtual(p,x)).reduce((s,x)=>s+x.value,0); let devido=0;
+ const inicioPacote=p.packageStart||String(p.created||'').slice(0,10);
+const realizadas=data.sessions.filter(s=>
+ s.patient===p.id&&
+ s.status==='Realizada'&&
+ sessionBelongsToCurrentPackage(p,s)
+).length;
+ const recebidos=data.payments.filter(x=>x.patient===p.id&&x.status==='Recebido'&&(p.model!=='Pacote'||String(x.date||'').slice(0,10)>=(p.packageStart||inicioPacote))).reduce((s,x)=>s+x.value,0); let devido=0;
 
  if(p.model==='Por sessão'){
   devido=realizadas*p.value;
@@ -627,10 +624,19 @@ const valorTotalContratado=valorPacientes+valorRecovery;
 
 $('kTotal').textContent=money(valorTotalContratado);
  let q=($('patientSearch').value||'').toLowerCase();$('patientRows').innerHTML=data.patients.filter(p=>p.name.toLowerCase().includes(q)).map(p=>{
-const realizadas=data.sessions.filter(s=>sessaoDoPacoteAtual(p,s)).length;
+const inicioPacote=p.packageStart||String(p.created||'').slice(0,10);
+const realizadas=data.sessions.filter(s=>
+ s.patient===p.id&&
+ s.status==='Realizada'&&
+ sessionBelongsToCurrentPackage(p,s)
+).length;
 const percentual=p.qty?Math.min(realizadas/p.qty*100,100):0;
 const restantes=p.qty?Math.max(p.qty-realizadas,0):null;
-const recebidos=data.payments.filter(x=>pagamentoDoPacoteAtual(p,x)).reduce((s,x)=>s+Number(x.value||0),0);let devido=0;
+const recebidos=data.payments.filter(x=>
+ x.patient===p.id&&
+ x.status==='Recebido'&&
+ (p.model!=='Pacote'||String(x.date||'').slice(0,10)>=(p.packageStart||inicioPacote))
+).reduce((s,x)=>s+Number(x.value||0),0);let devido=0;
 if(p.model==='Por sessão'){
  devido=realizadas*p.value;
 }else if(p.model==='Pacote'){
@@ -734,12 +740,29 @@ async function newAgreement(id){
  if(!Number.isInteger(qtd)||qtd<1){alert('Informe uma quantidade válida de sessões.');return;}
  const hojeLocal=new Date();
  const dataHoje=hojeLocal.getFullYear()+'-'+String(hojeLocal.getMonth()+1).padStart(2,'0')+'-'+String(hojeLocal.getDate()).padStart(2,'0');
- const resumo='Novo acordo para '+p.name+'\nValor: '+money(valor)+'\nPacote: '+qtd+' sessões\nInício: '+dataHoje+'\n\nConfirmar novo acordo?';
+ const agora=new Date();
+ const inicioISO=agora.toISOString();
+ const resumo='Novo acordo para '+p.name+'\nValor: '+money(valor)+'\nPacote: '+qtd+' sessões\nInício: '+dataHoje+'\n\nSerá criado um lançamento PENDENTE de '+money(valor)+'. Nenhuma cobrança será feita no cartão.\n\nConfirmar novo acordo?';
  if(!confirm(resumo))return;
- const {error}=await sb.from('patients').update({billing_model:'Pacote',agreed_value:valor,package_quantity:qtd,package_start_date:dataHoje,package_start_at:new Date().toISOString()}).eq('id',id);
- if(error){alert('Não foi possível salvar o novo acordo: '+error.message);return;}
+ // Registra o valor combinado como pendente; isso não realiza cobrança automática.
+ const {data:pagamento,error:erroPagamento}=await sb.from('payments').insert({
+  owner_id:user.id,
+  patient_id:id,
+  payment_date:dataHoje,
+  amount:valor,
+  payment_method:'A combinar',
+  status:'Pendente',
+  description:'Novo acordo - pacote de '+qtd+' sessões'
+ }).select('id').single();
+ if(erroPagamento){alert('Não foi possível registrar o valor pendente: '+erroPagamento.message);return;}
+ const {error}=await sb.from('patients').update({billing_model:'Pacote',agreed_value:valor,package_quantity:qtd,package_start_date:dataHoje,package_start_at:inicioISO}).eq('id',id);
+ if(error){
+  await sb.from('payments').delete().eq('id',pagamento.id);
+  alert('Não foi possível salvar o novo acordo: '+error.message+'\nO lançamento pendente foi revertido.');
+  return;
+ }
  await loadData();
- alert('Novo acordo salvo. A cobrança mensal automática foi encerrada para este paciente.');
+ alert('Novo acordo salvo. O pacote começou com zero sessões realizadas e o valor foi registrado como pendente. Nenhuma cobrança automática foi feita.');
 }
 
   async function renewPackage(id){
