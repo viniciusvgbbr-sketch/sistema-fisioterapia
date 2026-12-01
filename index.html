@@ -1,12 +1,14 @@
 <!doctype html>
 <html lang="pt-BR">
-<<link rel="icon" type="image/png" href="/icon-192.png">>
+<head>
+<link rel="icon" type="image/png" href="/icon-192.png">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#9b7837">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dra. Ana Paula Dourado | Gestão de Fisioterapia</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -266,7 +268,7 @@
     <strong id="finCount">0</strong>
   </div>
 </div>
-<div class="table-wrap"><table><thead><tr><th>Data</th><th>Paciente</th><th>Descrição</th><th>Forma</th><th>Status</th><th>Recibo</th></tr></thead><tbody id="payRows"></tbody></table></div></div></section>
+<div class="table-wrap"><table><thead><tr><th>Data</th><th>Paciente</th><th>Descrição</th><th>Forma</th><th>Status</th><th>Valor</th><th>Recibo</th></tr></thead><tbody id="payRows"></tbody></table></div></div></section>
 <section id="recoveryPage" class="hidden">
 <div class="panel">
 <h3>Registrar atendimento Recovery</h3>
@@ -297,7 +299,8 @@
 const SUPABASE_URL = 'https://piyhrwrbdpmtluqfcrtu.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5TB6I5sJgjktuMyts_p1-A_8Orr_YZK';
 const $=id=>document.getElementById(id), money=v=>(Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-let sb=null, user=null, data={patients:[],sessions:[],payments:[],recoveries:[]};function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let sb=null, user=null, financeChartInstance=null;
+let data={patients:[],sessions:[],payments:[],recoveries:[],cycles:[]};function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function showPage(p){
   ['dashboard','patients','sessions','finance','recovery','agenda'].forEach(x=>{
     $(x+'Page').classList.toggle('hidden',x!==p);
