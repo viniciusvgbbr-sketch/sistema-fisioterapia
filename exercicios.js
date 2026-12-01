@@ -286,63 +286,111 @@
       };
     });
 
-    el('private-upload').onclick = async () => {
-      const arquivo = el('private-file').files?.[0];
-      const titulo = el('private-title').value.trim();
-      const status = el('private-status');
+    
+el('private-upload').onclick = async () => {
+  const arquivo = el('private-file').files?.[0];
+  const titulo = el('private-title').value.trim();
+  const status = el('private-status');
+  const botao = el('private-upload');
 
-      if (!titulo || !arquivo) {
-        alert('Informe o título e selecione um vídeo.');
-        return;
-      }
+  if (!titulo || !arquivo) {
+    alert('Informe o título e selecione um vídeo.');
+    return;
+  }
 
-      if (!arquivo.type.startsWith('video/')) {
-        alert('Selecione um arquivo de vídeo.');
-        return;
-      }
+  const extensao = (arquivo.name.split('.').pop() || 'mp4')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .toLowerCase();
 
-      if (arquivo.size > LIMITE_VIDEO) {
-        alert('O vídeo ultrapassa o limite de 50 MB.');
-        return;
-      }
+  const tiposPermitidos = ['mp4', 'mov', 'm4v', 'webm', '3gp'];
 
-      const extensao = (arquivo.name.split('.').pop() || 'mp4')
-        .replace(/[^a-zA-Z0-9]/g,'').toLowerCase();
+  if (!tiposPermitidos.includes(extensao)) {
+    alert('Formato não suportado. Use MP4, MOV, M4V, WEBM ou 3GP.');
+    return;
+  }
 
-      const caminho = `${eu.id}/${crypto.randomUUID()}.${extensao}`;
+  if (!arquivo.size || arquivo.size <= 0) {
+    alert('O iPhone não disponibilizou o conteúdo do vídeo. Tente selecionar o vídeo novamente.');
+    return;
+  }
 
-      status.textContent = ' Enviando...';
+  if (arquivo.size > LIMITE_VIDEO) {
+    alert('O vídeo ultrapassa o limite de 50 MB.');
+    return;
+  }
 
-      const {error:uploadError} = await cliente().storage
+  const tiposPorExtensao = {
+    mp4: 'video/mp4',
+    mov: 'video/quicktime',
+    m4v: 'video/x-m4v',
+    webm: 'video/webm',
+    '3gp': 'video/3gpp'
+  };
+
+  const tipoArquivo = arquivo.type || tiposPorExtensao[extensao];
+
+  botao.disabled = true;
+  status.textContent = ' Preparando vídeo...';
+
+  try {
+    // Lê o conteúdo do arquivo antes de enviar.
+    const conteudo = await arquivo.arrayBuffer();
+
+    if (!conteudo || conteudo.byteLength === 0) {
+      throw new Error('O iPhone não conseguiu disponibilizar os dados do vídeo. Tente salvar o vídeo em Arquivos e selecioná-lo novamente.');
+    }
+
+    const identificador = crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+    const caminho = `${eu.id}/${identificador}.${extensao}`;
+
+    status.textContent = ' Enviando vídeo...';
+
+    const { error: uploadError } = await cliente()
+      .storage
+      .from('exercise-videos')
+      .upload(caminho, conteudo, {
+        upsert: false,
+        contentType: tipoArquivo
+      });
+
+    if (uploadError) throw uploadError;
+
+    status.textContent = ' Salvando informações...';
+
+    const { error: insertError } = await cliente()
+      .from('exercise_videos')
+      .insert({
+        owner_id: eu.id,
+        title: titulo,
+        category: el('private-category').value,
+        description: el('private-description').value.trim(),
+        storage_path: caminho
+      });
+
+    if (insertError) {
+      await cliente().storage
         .from('exercise-videos')
-        .upload(caminho,arquivo,{upsert:false,contentType:arquivo.type});
+        .remove([caminho]);
 
-      if (uploadError) {
-        status.textContent = '';
-        alert(uploadError.message);
-        return;
-      }
+      throw insertError;
+    }
 
-      const {error:insertError} = await cliente()
-        .from('exercise_videos')
-        .insert({
-          owner_id:eu.id,
-          title:titulo,
-          category:el('private-category').value,
-          description:el('private-description').value.trim(),
-          storage_path:caminho
-        });
+    alert('Vídeo enviado com sucesso!');
+    renderizar();
 
-      if (insertError) {
-        await cliente().storage.from('exercise-videos').remove([caminho]);
-        status.textContent = '';
-        alert(insertError.message);
-        return;
-      }
+  } catch (erro) {
+    console.error('Erro ao enviar vídeo:', erro);
+    status.textContent = '';
+    alert('Não foi possível enviar o vídeo: ' + (erro.message || erro));
 
-      alert('Vídeo enviado com sucesso!');
-      renderizar();
-    };
+  } finally {
+    botao.disabled = false;
+  }
+};
+    
   }
 
   async function montarPrograma(destino) {
