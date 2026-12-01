@@ -361,8 +361,8 @@ async function loadData(){
   qty:Number(x.package_quantity)||0,
   notes:x.administrative_notes||'',
   created:x.created_at,
-  packageStart:x.package_start_date||'',
-  packageStartAt:x.package_start_at||''
+  packageStart:x.data_de_inicio_do_pacote||'',
+  packageStartAt:x.pacote_inicio_em||''
  }));
 
  data.sessions=s.data.map(x=>({
@@ -648,7 +648,7 @@ if(p.model==='Por sessão'){
 }
 devido=aplicarAjustesMensais(p,devido);
 const emAberto=Math.max(0,devido-recebidos);
-return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.phone)}</td><td>${esc(p.model)}</td><td>${money(p.value)}</td><td>${p.qty||'—'}</td><td>${realizadas}</td><td>${restantes===null?'—':restantes}<div style="background:#333;height:7px;border-radius:5px;margin-top:6px;width:100%;"><div style="background:#c9a24a;height:7px;border-radius:5px;width:${percentual}%;"></div></div><small>${Math.round(percentual)}% concluído</small></td><td>${money(emAberto)}</td><td>${p.qty&&restantes===0?`<button class="smallbtn secondary" onclick="newAgreement('${p.id}')">Novo acordo</button>`:''}<button class="smallbtn secondary" onclick="editPatient('${p.id}')">Editar</button><button class="smallbtn danger" onclick="delPatient('${p.id}')">Excluir</button></td></tr>`}).join('')||'<tr><td colspan="9" class="empty">Nenhum paciente cadastrado.</td></tr>';
+return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.phone)}</td><td>${esc(p.model)}</td><td>${money(p.value)}</td><td>${p.qty||'—'}</td><td>${realizadas}</td><td>${restantes===null?'—':restantes}<div style="background:#333;height:7px;border-radius:5px;margin-top:6px;width:100%;"><div style="background:#c9a24a;height:7px;border-radius:5px;width:${percentual}%;"></div></div><small>${Math.round(percentual)}% concluído</small></td><td>${money(emAberto)}</td><td>${p.model==='Pacote'&&!p.packageStartAt?`<button class="smallbtn secondary" onclick="repairCurrentAgreement('${p.id}')">Regularizar acordo</button>`:''}${p.qty&&restantes===0?`<button class="smallbtn secondary" onclick="newAgreement('${p.id}')">Novo acordo</button>`:''}<button class="smallbtn secondary" onclick="editPatient('${p.id}')">Editar</button><button class="smallbtn danger" onclick="delPatient('${p.id}')">Excluir</button></td></tr>`}).join('')||'<tr><td colspan="9" class="empty">Nenhum paciente cadastrado.</td></tr>';
  let opts='<option value="">Selecione...</option>'+data.patients.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');$('sPatient').innerHTML=opts;$('payPatient').innerHTML=opts;
  $('sessionRows').innerHTML=data.sessions.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(s=>`<tr><td>${new Date(s.date).toLocaleString('pt-BR')}</td><td>${esc(patientName(s.patient))}</td><td>${esc(s.desc)}</td><td><span class="pill">${esc(s.status)}</span></td><td><button class="smallbtn danger" onclick="delItem('sessions','${s.id}')">Excluir</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">Nenhuma sessão registrada.</td></tr>'; const filtroMes=$('filterMonth').value;const pagamentosPeriodo=[
  ...data.payments,
@@ -755,7 +755,7 @@ async function newAgreement(id){
   description:'Novo acordo - pacote de '+qtd+' sessões'
  }).select('id').single();
  if(erroPagamento){alert('Não foi possível registrar o valor pendente: '+erroPagamento.message);return;}
- const {error}=await sb.from('patients').update({billing_model:'Pacote',agreed_value:valor,package_quantity:qtd,package_start_date:dataHoje,package_start_at:inicioISO}).eq('id',id);
+ const {error}=await sb.from('patients').update({billing_model:'Pacote',agreed_value:valor,package_quantity:qtd,data_de_inicio_do_pacote:dataHoje,pacote_inicio_em:inicioISO}).eq('id',id);
  if(error){
   await sb.from('payments').delete().eq('id',pagamento.id);
   alert('Não foi possível salvar o novo acordo: '+error.message+'\nO lançamento pendente foi revertido.');
@@ -765,13 +765,39 @@ async function newAgreement(id){
  alert('Novo acordo salvo. O pacote começou com zero sessões realizadas e o valor foi registrado como pendente. Nenhuma cobrança automática foi feita.');
 }
 
-  async function renewPackage(id){
+  async function repairCurrentAgreement(id){
+ const p=data.patients.find(x=>x.id===id);
+ if(!p||p.model!=='Pacote'||p.packageStartAt)return;
+ const agora=new Date();
+ const dataHoje=agora.getFullYear()+'-'+String(agora.getMonth()+1).padStart(2,'0')+'-'+String(agora.getDate()).padStart(2,'0');
+ const descricao='Novo acordo - pacote de '+p.qty+' sessões';
+ if(!confirm('Regularizar o acordo atual de '+p.name+'?\n\nValor: '+money(p.value)+'\nPacote: '+p.qty+' sessões\n\nAs sessões anteriores serão preservadas e não entrarão na contagem deste pacote. O valor será registrado como pendente, sem cobrança automática.'))return;
+ const existente=data.payments.find(x=>x.patient===p.id&&x.status==='Pendente'&&Number(x.value)===Number(p.value)&&String(x.desc||'')===descricao);
+ let pagamentoId=null;
+ if(!existente){
+  const {data:pagamento,error:erroPagamento}=await sb.from('payments').insert({
+   owner_id:user.id,patient_id:id,payment_date:dataHoje,amount:Number(p.value),payment_method:'A combinar',status:'Pendente',description:descricao
+  }).select('id').single();
+  if(erroPagamento){alert('Não foi possível registrar o valor pendente: '+erroPagamento.message);return;}
+  pagamentoId=pagamento.id;
+ }
+ const {error}=await sb.from('patients').update({data_de_inicio_do_pacote:dataHoje,pacote_inicio_em:agora.toISOString()}).eq('id',id);
+ if(error){
+  if(pagamentoId)await sb.from('payments').delete().eq('id',pagamentoId);
+  alert('Não foi possível regularizar o início do pacote: '+error.message+'\nNenhum pagamento novo foi mantido.');
+  return;
+ }
+ await loadData();
+ alert('Acordo regularizado. O contador começou em zero e o valor está pendente.');
+}
+
+async function renewPackage(id){
  const p=data.patients.find(x=>x.id===id);
  if(!p||p.model!=='Pacote')return;
  if(!confirm('Renovar o pacote de '+p.name+' com '+p.qty+' sessões por '+money(p.value)+'?'))return;
  const hojeLocal=new Date();
  const dataHoje=hojeLocal.getFullYear()+'-'+String(hojeLocal.getMonth()+1).padStart(2,'0')+'-'+String(hojeLocal.getDate()).padStart(2,'0');
- const {error}=await sb.from('patients').update({package_start_date:dataHoje,package_start_at:new Date().toISOString()}).eq('id',id);
+ const {error}=await sb.from('patients').update({data_de_inicio_do_pacote:dataHoje,pacote_inicio_em:new Date().toISOString()}).eq('id',id);
  if(error){alert('Erro ao renovar pacote: '+error.message);return;}
  await loadData();
  alert('Pacote renovado com sucesso!');
