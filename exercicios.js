@@ -1,0 +1,468 @@
+
+/* Área de Exercícios — integração com o sistema de fisioterapia */
+(() => {
+  'use strict';
+
+  const CATEGORIAS = [
+    'Ombro', 'Cervical', 'Lombar', 'Quadril', 'Joelho',
+    'Tornozelo e pé', 'Equilíbrio', 'Alongamento', 'Outros'
+  ];
+
+  const LIMITE_VIDEO = 50 * 1024 * 1024;
+  let abaAtual = 'official';
+  let selecionados = [];
+  let urlsPrivadas = new Map();
+
+  const cliente = () => {
+    if (typeof sb === 'undefined' || !sb) throw new Error('Conexão com Supabase não encontrada.');
+    return sb;
+  };
+
+  const usuario = () => {
+    if (typeof user === 'undefined' || !user) throw new Error('Faça login para acessar os exercícios.');
+    return user;
+  };
+
+  const el = id => document.getElementById(id);
+
+  const escapar = valor => String(valor ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+
+  function iniciar() {
+    if (el('exercise-page')) return;
+
+    const estilo = document.createElement('style');
+    estilo.textContent = `
+      #exercise-page{padding:18px;color:var(--text,#eee)}
+      #exercise-page .ex-card{background:var(--card,#191919);border:1px solid rgba(190,153,75,.28);border-radius:12px;padding:16px;margin:12px 0}
+      #exercise-page .ex-tabs,#exercise-page .ex-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+      #exercise-page .ex-btn{border:1px solid #a9853d;color:#f5d58b;background:#242018;border-radius:8px;padding:9px 13px;cursor:pointer}
+      #exercise-page .ex-btn.active{background:#9b7837;color:#111}
+      #exercise-page .ex-field{box-sizing:border-box;width:100%;padding:10px;margin:5px 0 12px;border-radius:8px;border:1px solid #555;background:#101010;color:inherit}
+      #exercise-page .ex-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+      #exercise-page .ex-video{width:100%;max-height:260px;background:#000;border-radius:9px}
+      #exercise-page .ex-muted{opacity:.75;font-size:.92em}
+      #exercise-page .ex-item{border:1px solid #555;border-radius:9px;padding:12px;margin:9px 0}
+      @media(max-width:600px){#exercise-page{padding:10px}#exercise-page .ex-card{padding:12px}}
+    `;
+    document.head.appendChild(estilo);
+
+    const links = [...document.querySelectorAll('aside a,nav a,.sidebar a,.nav a,button')];
+    const agenda = links.find(n => /agenda/i.test(n.textContent || ''));
+
+    if (agenda?.parentElement) {
+      const link = document.createElement('a');
+      link.href = '#';
+      link.textContent = '▶ Exercícios';
+      link.style.cssText = 'display:block;cursor:pointer';
+      link.onclick = e => {
+        e.preventDefault();
+        window.showPage?.('exercicios');
+        mostrarPagina();
+      };
+      agenda.parentElement.insertBefore(link, agenda.nextSibling);
+    }
+
+    const principal = document.querySelector('main') ||
+      document.querySelector('#main-content') || document.body;
+
+    const pagina = document.createElement('section');
+    pagina.id = 'exercise-page';
+    pagina.style.display = 'none';
+    pagina.innerHTML = `
+      <h2>▶ Biblioteca de exercícios</h2>
+      <p class="ex-muted">Organize vídeos e monte programas para seus pacientes.</p>
+      <div class="ex-tabs">
+        <button class="ex-btn active" data-tab="official">Biblioteca oficial</button>
+        <button class="ex-btn" data-tab="private">Meus vídeos</button>
+        <button class="ex-btn" data-tab="program">Montar programa</button>
+      </div>
+      <div id="exercise-content"></div>`;
+
+    principal.appendChild(pagina);
+
+    pagina.querySelectorAll('[data-tab]').forEach(botao => {
+      botao.onclick = () => {
+        abaAtual = botao.dataset.tab;
+        pagina.querySelectorAll('[data-tab]').forEach(b =>
+          b.classList.toggle('active', b === botao));
+        renderizar();
+      };
+    });
+
+    const original = window.showPage;
+    if (typeof original === 'function' && !original.__exercicios) {
+      const novo = function(paginaNome, ...args) {
+        const resultado = original.call(this, paginaNome, ...args);
+        if (el('exercise-page')) {
+          if (/exercicios|exercises/i.test(String(paginaNome))) mostrarPagina();
+          else el('exercise-page').style.display = 'none';
+        }
+        return resultado;
+      };
+      novo.__exercicios = true;
+      window.showPage = novo;
+    }
+  }
+
+  function mostrarPagina() {
+    const pagina = el('exercise-page');
+    if (!pagina) return;
+
+    document.querySelectorAll('main > section,#main-content > section').forEach(s => {
+      if (s.id !== 'exercise-page') s.style.display = 'none';
+    });
+
+    pagina.style.display = 'block';
+    renderizar();
+  }
+
+  async function renderizar() {
+    const destino = el('exercise-content');
+    if (!destino) return;
+
+    destino.innerHTML = '<div class="ex-card">Carregando...</div>';
+
+    try {
+      if (abaAtual === 'official') await biblioteca(destino);
+      if (abaAtual === 'private') await meusVideos(destino);
+      if (abaAtual === 'program') await montarPrograma(destino);
+    } catch (erro) {
+      destino.innerHTML = `<div class="ex-card">⚠️ ${escapar(erro.message || erro)}</div>`;
+    }
+  }
+
+  async function biblioteca(destino) {
+    const {data, error} = await cliente()
+      .from('exercise_library')
+      .select('*')
+      .eq('is_active', true)
+      .order('category')
+      .order('title');
+
+    if (error) throw error;
+
+    destino.innerHTML = `
+      <div class="ex-card">
+        <h3>Biblioteca oficial</h3>
+        <p class="ex-muted">Vídeos compartilhados entre os profissionais. Os conteúdos serão adicionados após conferência das licenças de uso.</p>
+        <input class="ex-field" id="official-search" placeholder="Buscar exercício ou categoria...">
+      </div>
+      <div class="ex-grid" id="official-list"></div>`;
+
+    const desenhar = () => {
+      const busca = el('official-search').value.toLowerCase();
+      const lista = (data || []).filter(r =>
+        `${r.title} ${r.category} ${r.description || ''}`.toLowerCase().includes(busca));
+
+      el('official-list').innerHTML = lista.length
+        ? lista.map(r => `
+          <article class="ex-card">
+            <h3>${escapar(r.title)}</h3>
+            <b>${escapar(r.category)}</b>
+            <p>${escapar(r.description || '')}</p>
+            <video class="ex-video" controls playsinline preload="metadata" src="${escapar(r.video_url)}"></video>
+            ${r.attribution ? `<p class="ex-muted">Crédito: ${escapar(r.attribution)}</p>` : ''}
+            <button class="ex-btn" data-add="${escapar(r.id)}">Adicionar ao programa</button>
+          </article>`).join('')
+        : '<div class="ex-card ex-muted">Ainda não há exercícios oficiais cadastrados.</div>';
+
+      el('official-list').querySelectorAll('[data-add]').forEach(b => {
+        b.onclick = () => {
+          const r = data.find(x => x.id === b.dataset.add);
+          if (r) {
+            selecionados.push({source:'official',id:r.id,title:r.title,category:r.category});
+            alert('Exercício adicionado à seleção.');
+          }
+        };
+      });
+    };
+
+    el('official-search').oninput = desenhar;
+    desenhar();
+  }
+
+  async function urlAssinada(caminho) {
+    const cache = urlsPrivadas.get(caminho);
+    if (cache && cache.expira > Date.now()) return cache.url;
+
+    const {data,error} = await cliente().storage
+      .from('exercise-videos')
+      .createSignedUrl(caminho,3600);
+
+    if (error) throw error;
+
+    urlsPrivadas.set(caminho,{
+      url:data.signedUrl,
+      expira:Date.now()+3500000
+    });
+
+    return data.signedUrl;
+  }
+
+  async function meusVideos(destino) {
+    const eu = usuario();
+
+    const {data:videos,error} = await cliente()
+      .from('exercise_videos')
+      .select('*')
+      .eq('owner_id',eu.id)
+      .order('created_at',{ascending:false});
+
+    if (error) throw error;
+
+    destino.innerHTML = `
+      <div class="ex-card">
+        <h3>Enviar vídeo particular</h3>
+        <p class="ex-muted">Seus vídeos são privados. Limite de 50 MB por arquivo.</p>
+        <label>Título<input class="ex-field" id="private-title" maxlength="120"></label>
+        <label>Categoria<select class="ex-field" id="private-category">
+          ${CATEGORIAS.map(c => `<option value="${escapar(c)}">${escapar(c)}</option>`).join('')}
+        </select></label>
+        <label>Descrição<textarea class="ex-field" id="private-description"></textarea></label>
+        <label>Vídeo<input class="ex-field" id="private-file" type="file" accept="video/*"></label>
+        <button class="ex-btn" id="private-upload">Enviar vídeo</button>
+        <span id="private-status" class="ex-muted"></span>
+      </div>
+      <div class="ex-grid" id="private-list"></div>`;
+
+    const lista = el('private-list');
+
+    if (!videos?.length) {
+      lista.innerHTML = '<div class="ex-card ex-muted">Você ainda não enviou vídeos.</div>';
+    } else {
+      const cards = await Promise.all(videos.map(async r => {
+        const url = await urlAssinada(r.storage_path);
+        return `
+          <article class="ex-card">
+            <h3>${escapar(r.title)}</h3>
+            <b>${escapar(r.category)}</b>
+            <p>${escapar(r.description || '')}</p>
+            <video class="ex-video" controls playsinline preload="metadata" src="${escapar(url)}"></video>
+            <div class="ex-actions">
+              <button class="ex-btn" data-add="${escapar(r.id)}">Adicionar ao programa</button>
+              <button class="ex-btn" data-delete="${escapar(r.id)}">Excluir</button>
+            </div>
+          </article>`;
+      }));
+
+      lista.innerHTML = cards.join('');
+    }
+
+    lista.querySelectorAll('[data-add]').forEach(b => {
+      b.onclick = () => {
+        const r = videos.find(x => x.id === b.dataset.add);
+        if (r) {
+          selecionados.push({source:'private',id:r.id,title:r.title,category:r.category});
+          alert('Exercício adicionado à seleção.');
+        }
+      };
+    });
+
+    lista.querySelectorAll('[data-delete]').forEach(b => {
+      b.onclick = async () => {
+        const r = videos.find(x => x.id === b.dataset.delete);
+        if (!r || !confirm(`Excluir "${r.title}"?`)) return;
+
+        const {error:storageError} = await cliente().storage
+          .from('exercise-videos').remove([r.storage_path]);
+
+        if (storageError) {
+          alert(storageError.message);
+          return;
+        }
+
+        const {error:dbError} = await cliente()
+          .from('exercise_videos')
+          .delete().eq('id',r.id).eq('owner_id',eu.id);
+
+        if (dbError) {
+          alert(dbError.message);
+          return;
+        }
+
+        renderizar();
+      };
+    });
+
+    el('private-upload').onclick = async () => {
+      const arquivo = el('private-file').files?.[0];
+      const titulo = el('private-title').value.trim();
+      const status = el('private-status');
+
+      if (!titulo || !arquivo) {
+        alert('Informe o título e selecione um vídeo.');
+        return;
+      }
+
+      if (!arquivo.type.startsWith('video/')) {
+        alert('Selecione um arquivo de vídeo.');
+        return;
+      }
+
+      if (arquivo.size > LIMITE_VIDEO) {
+        alert('O vídeo ultrapassa o limite de 50 MB.');
+        return;
+      }
+
+      const extensao = (arquivo.name.split('.').pop() || 'mp4')
+        .replace(/[^a-zA-Z0-9]/g,'').toLowerCase();
+
+      const caminho = `${eu.id}/${crypto.randomUUID()}.${extensao}`;
+
+      status.textContent = ' Enviando...';
+
+      const {error:uploadError} = await cliente().storage
+        .from('exercise-videos')
+        .upload(caminho,arquivo,{upsert:false,contentType:arquivo.type});
+
+      if (uploadError) {
+        status.textContent = '';
+        alert(uploadError.message);
+        return;
+      }
+
+      const {error:insertError} = await cliente()
+        .from('exercise_videos')
+        .insert({
+          owner_id:eu.id,
+          title:titulo,
+          category:el('private-category').value,
+          description:el('private-description').value.trim(),
+          storage_path:caminho
+        });
+
+      if (insertError) {
+        await cliente().storage.from('exercise-videos').remove([caminho]);
+        status.textContent = '';
+        alert(insertError.message);
+        return;
+      }
+
+      alert('Vídeo enviado com sucesso!');
+      renderizar();
+    };
+  }
+
+  async function montarPrograma(destino) {
+    const eu = usuario();
+
+    const {data:pacientes,error} = await cliente()
+      .from('patients')
+      .select('id,name')
+      .eq('owner_id',eu.id)
+      .order('name');
+
+    if (error) throw error;
+
+    destino.innerHTML = `
+      <div class="ex-card">
+        <h3>Montar programa de exercícios</h3>
+        <label>Paciente<select class="ex-field" id="program-patient">
+          <option value="">Selecione um paciente</option>
+          ${(pacientes || []).map(p => `<option value="${escapar(p.id)}">${escapar(p.name)}</option>`).join('')}
+        </select></label>
+        <label>Nome do programa<input class="ex-field" id="program-title" placeholder="Ex.: Exercícios para casa"></label>
+        <label>Orientações gerais<textarea class="ex-field" id="program-instructions" rows="3"></textarea></label>
+        <p><b>Exercícios selecionados</b></p>
+        <div id="program-selected"></div>
+        <button class="ex-btn" id="program-save">Salvar programa</button>
+        <p class="ex-muted">Adicione exercícios pela Biblioteca oficial ou por Meus vídeos.</p>
+      </div>`;
+
+    const desenhar = () => {
+      const box = el('program-selected');
+
+      box.innerHTML = selecionados.length
+        ? selecionados.map((x,i) => `
+          <div class="ex-item">
+            <b>${escapar(x.title)}</b> <span class="ex-muted">${escapar(x.category)}</span>
+            <div class="ex-grid">
+              <label>Séries<input class="ex-field" type="number" min="1" data-field="sets" data-index="${i}" placeholder="3"></label>
+              <label>Repetições<input class="ex-field" data-field="reps" data-index="${i}" placeholder="10"></label>
+              <label>Duração (segundos)<input class="ex-field" type="number" min="0" data-field="duration" data-index="${i}"></label>
+              <label>Orientações<textarea class="ex-field" data-field="notes" data-index="${i}"></textarea></label>
+            </div>
+            <button class="ex-btn" data-remove="${i}">Remover</button>
+          </div>`).join('')
+        : '<p class="ex-muted">Nenhum exercício selecionado.</p>';
+
+      box.querySelectorAll('[data-remove]').forEach(b => {
+        b.onclick = () => {
+          selecionados.splice(Number(b.dataset.remove),1);
+          desenhar();
+        };
+      });
+    };
+
+    desenhar();
+
+    el('program-save').onclick = async () => {
+      const paciente = el('program-patient').value;
+      const titulo = el('program-title').value.trim();
+
+      if (!paciente || !titulo) {
+        alert('Selecione o paciente e informe o nome do programa.');
+        return;
+      }
+
+      if (!selecionados.length) {
+        alert('Adicione pelo menos um exercício.');
+        return;
+      }
+
+      const {data:programa,error:erroPrograma} = await cliente()
+        .from('exercise_programs')
+        .insert({
+          owner_id:eu.id,
+          patient_id:paciente,
+          title:titulo,
+          instructions:el('program-instructions').value.trim()
+        })
+        .select().single();
+
+      if (erroPrograma) {
+        alert(erroPrograma.message);
+        return;
+      }
+
+      const itens = selecionados.map((x,i) => {
+        const valor = campo => el('program-selected')
+          .querySelector(`[data-field="${campo}"][data-index="${i}"]`)?.value || '';
+
+        return {
+          owner_id:eu.id,
+          program_id:programa.id,
+          exercise_video_id:x.source === 'private' ? x.id : null,
+          official_exercise_id:x.source === 'official' ? x.id : null,
+          sets:valor('sets') ? Number(valor('sets')) : null,
+          reps:valor('reps') || null,
+          duration_seconds:valor('duration') ? Number(valor('duration')) : null,
+          notes:valor('notes') || null,
+          position:i
+        };
+      });
+
+      const {error:erroItens} = await cliente()
+        .from('exercise_program_items').insert(itens);
+
+      if (erroItens) {
+        await cliente().from('exercise_programs')
+          .delete().eq('id',programa.id).eq('owner_id',eu.id);
+        alert('Erro ao salvar os exercícios: ' + erroItens.message);
+        return;
+      }
+
+      alert('Programa salvo para o paciente!');
+      selecionados = [];
+      renderizar();
+    };
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded',iniciar);
+  } else {
+    iniciar();
+  }
+})();
