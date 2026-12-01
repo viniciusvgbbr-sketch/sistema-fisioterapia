@@ -277,6 +277,7 @@ async function biblioteca(destino) {
   }
 
   
+
 async function biblioteca(destino) {
   const { data, error } = await cliente()
     .from('exercise_library')
@@ -287,7 +288,16 @@ async function biblioteca(destino) {
 
   if (error) throw error;
 
-  let categoriaAtual = 'Todos';
+  let categoriaAtual = 'Ombro';
+
+  const categorias = [
+    { valor: 'Ombro', nome: 'Ombros' },
+    { valor: 'Lombar', nome: 'Lombar' },
+    { valor: 'Quadril', nome: 'Quadril' },
+    { valor: 'Mãos', nome: 'Mãos' },
+    { valor: 'Joelho', nome: 'Joelho' },
+    { valor: 'Tornozelo', nome: 'Tornozelo' }
+  ];
 
   const normalizar = valor => String(valor || '')
     .normalize('NFD')
@@ -303,27 +313,19 @@ async function biblioteca(destino) {
       </p>
 
       <div class="ex-tabs" id="official-categories">
-        <button class="ex-btn active" data-category="Todos">
-          Todos
-        </button>
-
-        <button class="ex-btn" data-category="Ombro">
-          Ombros
-        </button>
-
-        <button class="ex-btn" data-category="Quadril">
-          Quadril
-        </button>
-
-        <button class="ex-btn" data-category="Lombar">
-          Lombar
-        </button>
+        ${categorias.map(c => `
+          <button
+            class="ex-btn ${c.valor === categoriaAtual ? 'active' : ''}"
+            data-category="${escapar(c.valor)}">
+            ${escapar(c.nome)}
+          </button>
+        `).join('')}
       </div>
 
       <input
         class="ex-field"
         id="official-search"
-        placeholder="Buscar exercício..."
+        placeholder="Buscar nesta região..."
       >
 
       <p class="ex-muted" id="official-count"></p>
@@ -336,11 +338,8 @@ async function biblioteca(destino) {
     const busca = normalizar(el('official-search').value);
 
     const lista = (data || []).filter(r => {
-      const categoria = normalizar(r.category);
-
       const correspondeCategoria =
-        categoriaAtual === 'Todos' ||
-        categoria === normalizar(categoriaAtual);
+        normalizar(r.category) === normalizar(categoriaAtual);
 
       const texto = normalizar(
         `${r.title} ${r.category} ${r.description || ''}`
@@ -387,7 +386,7 @@ async function biblioteca(destino) {
         `).join('')
       : `
         <div class="ex-card ex-muted">
-          Nenhum exercício encontrado nesta categoria.
+          Ainda não há exercícios cadastrados nesta região.
         </div>
       `;
 
@@ -423,12 +422,14 @@ async function biblioteca(destino) {
             b.classList.toggle('active', b === botao);
           });
 
+        el('official-search').value = '';
         desenhar();
       };
     });
 
   desenhar();
 }
+
 
 
   async function urlAssinada(caminho) {
