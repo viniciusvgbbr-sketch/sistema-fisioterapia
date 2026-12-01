@@ -4,9 +4,17 @@
   'use strict';
 
   const CATEGORIAS = [
-    'Ombro', 'Cervical', 'Lombar', 'Quadril', 'Joelho',
-    'Tornozelo e pé', 'Equilíbrio', 'Alongamento', 'Outros'
-  ];
+  'Ombro',
+  'Cervical',
+  'Lombar',
+  'Quadril',
+  'Joelho',
+  'Tornozelo e pé',
+  'Equilíbrio',
+  'Alongamento',
+  'Abdômen',
+  'Outros'
+];
 
   const LIMITE_VIDEO = 50 * 1024 * 1024;
   let abaAtual = 'official';
@@ -135,55 +143,160 @@
     }
   }
 
-  async function biblioteca(destino) {
-    const {data, error} = await cliente()
-      .from('exercise_library')
-      .select('*')
-      .eq('is_active', true)
-      .order('category')
-      .order('title');
+  
+async function biblioteca(destino) {
+  const { data, error } = await cliente()
+    .from('exercise_library')
+    .select('*')
+    .eq('is_active', true)
+    .order('category')
+    .order('title');
 
-    if (error) throw error;
+  if (error) throw error;
 
-    destino.innerHTML = `
-      <div class="ex-card">
-        <h3>Biblioteca oficial</h3>
-        <p class="ex-muted">Vídeos compartilhados entre os profissionais. Os conteúdos serão adicionados após conferência das licenças de uso.</p>
-        <input class="ex-field" id="official-search" placeholder="Buscar exercício ou categoria...">
+  let categoriaAtual = 'Todos';
+
+  const normalizar = valor => String(valor || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
+  destino.innerHTML = `
+    <div class="ex-card">
+      <h3>Biblioteca oficial</h3>
+      <p class="ex-muted">
+        Exercícios organizados por região do corpo.
+      </p>
+
+      <div class="ex-tabs" id="official-categories">
+        <button class="ex-btn active" data-category="Todos">
+          Todos
+        </button>
+
+        <button class="ex-btn" data-category="Ombro">
+          Ombros
+        </button>
+
+        <button class="ex-btn" data-category="Quadril">
+          Quadril
+        </button>
+
+        <button class="ex-btn" data-category="Lombar">
+          Lombar
+        </button>
       </div>
-      <div class="ex-grid" id="official-list"></div>`;
 
-    const desenhar = () => {
-      const busca = el('official-search').value.toLowerCase();
-      const lista = (data || []).filter(r =>
-        `${r.title} ${r.category} ${r.description || ''}`.toLowerCase().includes(busca));
+      <input
+        class="ex-field"
+        id="official-search"
+        placeholder="Buscar exercício..."
+      >
 
-      el('official-list').innerHTML = lista.length
-        ? lista.map(r => `
+      <p class="ex-muted" id="official-count"></p>
+    </div>
+
+    <div class="ex-grid" id="official-list"></div>
+  `;
+
+  const desenhar = () => {
+    const busca = normalizar(el('official-search').value);
+
+    const lista = (data || []).filter(r => {
+      const categoria = normalizar(r.category);
+
+      const correspondeCategoria =
+        categoriaAtual === 'Todos' ||
+        categoria === normalizar(categoriaAtual);
+
+      const texto = normalizar(
+        `${r.title} ${r.category} ${r.description || ''}`
+      );
+
+      return correspondeCategoria && texto.includes(busca);
+    });
+
+    el('official-count').textContent =
+      `${lista.length} exercício(s) encontrado(s)`;
+
+    el('official-list').innerHTML = lista.length
+      ? lista.map(r => `
           <article class="ex-card">
             <h3>${escapar(r.title)}</h3>
-            <b>${escapar(r.category)}</b>
+
+            <b>${escapar(
+              normalizar(r.category) === 'ombro'
+                ? 'Ombros'
+                : r.category
+            )}</b>
+
             <p>${escapar(r.description || '')}</p>
-            <video class="ex-video" controls playsinline preload="metadata" src="${escapar(r.video_url)}"></video>
-            ${r.attribution ? `<p class="ex-muted">Crédito: ${escapar(r.attribution)}</p>` : ''}
-            <button class="ex-btn" data-add="${escapar(r.id)}">Adicionar ao programa</button>
-          </article>`).join('')
-        : '<div class="ex-card ex-muted">Ainda não há exercícios oficiais cadastrados.</div>';
 
-      el('official-list').querySelectorAll('[data-add]').forEach(b => {
-        b.onclick = () => {
-          const r = data.find(x => x.id === b.dataset.add);
-          if (r) {
-            selecionados.push({source:'official',id:r.id,title:r.title,category:r.category});
-            alert('Exercício adicionado à seleção.');
-          }
-        };
-      });
-    };
+            <video
+              class="ex-video"
+              controls
+              playsinline
+              preload="metadata"
+              src="${escapar(r.video_url)}">
+            </video>
 
-    el('official-search').oninput = desenhar;
-    desenhar();
-  }
+            ${r.attribution
+              ? `<p class="ex-muted">
+                  Crédito: ${escapar(r.attribution)}
+                </p>`
+              : ''
+            }
+
+            <button class="ex-btn" data-add="${escapar(r.id)}">
+              Adicionar ao programa
+            </button>
+          </article>
+        `).join('')
+      : `
+        <div class="ex-card ex-muted">
+          Nenhum exercício encontrado nesta categoria.
+        </div>
+      `;
+
+    el('official-list').querySelectorAll('[data-add]').forEach(b => {
+      b.onclick = () => {
+        const r = data.find(x => x.id === b.dataset.add);
+
+        if (r) {
+          selecionados.push({
+            source: 'official',
+            id: r.id,
+            title: r.title,
+            category: r.category
+          });
+
+          alert('Exercício adicionado à seleção.');
+        }
+      };
+    });
+  };
+
+  el('official-search').oninput = desenhar;
+
+  el('official-categories')
+    .querySelectorAll('[data-category]')
+    .forEach(botao => {
+      botao.onclick = () => {
+        categoriaAtual = botao.dataset.category;
+
+        el('official-categories')
+          .querySelectorAll('[data-category]')
+          .forEach(b => {
+            b.classList.toggle('active', b === botao);
+          });
+
+        desenhar();
+      };
+    });
+
+  desenhar();
+}
+
 
   async function urlAssinada(caminho) {
     const cache = urlsPrivadas.get(caminho);
