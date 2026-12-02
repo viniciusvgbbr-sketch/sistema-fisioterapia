@@ -213,6 +213,15 @@
 
 .library-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.library-toolbar input{max-width:360px}.library-categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.library-category{border:1px solid var(--line);border-radius:12px;background:#fff;padding:15px;text-align:left;color:var(--ink);width:100%}.library-category strong{display:block;margin-bottom:5px}.library-category small{color:var(--muted)}.library-doc{border:1px solid var(--line);border-radius:12px;background:#fff;padding:14px;margin:10px 0}.library-doc h4{margin:0 0 8px}.library-images{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}.library-image{border:1px solid var(--line);border-radius:10px;padding:7px;background:#fff}.library-image img{width:100%;height:125px;object-fit:contain;background:#f7f6f2;border-radius:6px}.library-image span{display:block;font-size:12px;margin-top:6px}.library-pdf{width:100%;height:75vh;border:1px solid var(--line);border-radius:10px}.library-back{margin-bottom:12px}
 .library-pdf-viewer{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:#f0efec;overflow:hidden}.library-pdf-toolbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px;background:#191919;color:#fff}.library-pdf-toolbar strong{flex:1;min-width:120px;font-size:13px;overflow-wrap:anywhere}.library-pdf-pages{padding:10px;display:grid;gap:12px}.library-pdf-pages canvas{display:block;width:100%;height:auto;max-width:100%;margin:0 auto;background:#fff;box-shadow:0 2px 8px #0002}.library-pdf-error{padding:18px;color:#8d2929;background:#fff}
+/* Visualizador de imagens dentro do sistema, com retorno próprio para celular */
+.library-image-viewer{position:fixed;inset:0;z-index:9999;background:rgba(12,12,12,.97);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);}
+.library-image-viewer.hidden{display:none!important}
+.library-image-viewer-toolbar{position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:10px 0;color:#fff;background:#191919;z-index:2}
+.library-image-viewer-toolbar button{min-height:44px;white-space:nowrap}
+.library-image-viewer-title{color:#fff;font-size:13px;overflow-wrap:anywhere;flex:1;min-width:0}
+.library-image-viewer-content{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:auto;padding:10px 0}
+.library-image-viewer-content img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;background:#fff;border-radius:6px}
+@media(max-width:650px){.library-image-viewer{padding-left:10px;padding-right:10px}.library-image-viewer-toolbar{gap:8px}.library-image-viewer-toolbar button{padding:10px 12px;font-size:14px}.library-image-viewer-content img{max-height:calc(100dvh - 100px)}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -303,6 +312,7 @@
   <div class="toolbar"><h3>Biblioteca de exercícios</h3><span class="muted">Materiais originais em PDF e imagens</span></div>
   <div id="libraryHome"><div class="library-toolbar"><input id="librarySearch" placeholder="Buscar categoria ou exercício..."></div><div id="libraryCategories" class="library-categories"></div></div>
   <div id="libraryDetail" class="hidden"><button type="button" class="secondary library-back" id="libraryBack">← Todas as categorias</button><h3 id="libraryTitle"></h3><div id="libraryPdfs"></div><div id="libraryPdfViewer" class="library-pdf-viewer hidden"><div class="library-pdf-toolbar"><button type="button" id="closeLibraryPdf" class="secondary">← Voltar aos documentos</button><strong id="libraryPdfTitle">Documento PDF</strong><a id="libraryPdfDownload" style="color:#fff" download>Baixar</a></div><div id="libraryPdfPages" class="library-pdf-pages"></div></div><h3 style="margin-top:20px">Imagens dos exercícios</h3><div id="libraryImages" class="library-images"></div></div>
+  <div id="libraryImageViewer" class="library-image-viewer hidden" role="dialog" aria-modal="true" aria-label="Visualização da imagem do exercício"><div class="library-image-viewer-toolbar"><button type="button" id="closeLibraryImage" class="secondary">← Voltar aos exercícios</button><strong id="libraryImageTitle" class="library-image-viewer-title"></strong></div><div class="library-image-viewer-content"><img id="libraryImageFull" alt="Imagem do exercício ampliada"></div></div>
  </div>
 </section>
 </main></div>
@@ -897,7 +907,7 @@ function openLibraryCategory(i){
  activeLibraryCategory=LIBRARY_CATEGORIES[i];$('libraryHome').classList.add('hidden');$('libraryDetail').classList.remove('hidden');$('libraryTitle').textContent=activeLibraryCategory.name;
  $('libraryPdfViewer').classList.add('hidden');$('libraryPdfs').classList.remove('hidden');$('libraryPdfPages').innerHTML='';
  $('libraryPdfs').innerHTML=activeLibraryCategory.pdfs.map((p,n)=>`<div class="library-doc"><h4>${esc(p.split('/').pop())}</h4><div class="actions"><button type="button" class="secondary" onclick="openLibraryPdf(${n})">Abrir PDF</button><a href="${libraryUrl(p)}" download>Baixar PDF</a></div></div>`).join('')||'<p class="muted">Não há PDF nesta categoria.</p>';
- $('libraryImages').innerHTML=activeLibraryCategory.images.map(p=>`<a class="library-image" href="${libraryUrl(p)}" target="_blank" rel="noopener"><img loading="lazy" src="${libraryUrl(p)}" alt="${esc(p.split('/').pop())}"><span>${esc(p.split('/').pop().replace(/^[0-9]+\s*-\s*/,''))}</span></a>`).join('');
+ $('libraryImages').innerHTML=activeLibraryCategory.images.map(p=>`<a class="library-image" href="${libraryUrl(p)}" data-image-path="${esc(p)}"><img loading="lazy" src="${libraryUrl(p)}" alt="${esc(p.split('/').pop())}"><span>${esc(p.split('/').pop().replace(/^[0-9]+\s*-\s*/,''))}</span></a>`).join('');
 }
 async function openLibraryPdf(index){
  const path=activeLibraryCategory?.pdfs?.[index];if(!path)return;
@@ -920,7 +930,21 @@ async function openLibraryPdf(index){
 }
 function closeLibraryPdf(){ $('libraryPdfViewer').classList.add('hidden');$('libraryPdfs').classList.remove('hidden');$('libraryImages').classList.remove('hidden');$('libraryPdfPages').innerHTML='';$('libraryPdfs').scrollIntoView({behavior:'smooth',block:'start'}); }
 $('closeLibraryPdf').onclick=closeLibraryPdf;
-$('libraryBack').onclick=()=>{$('libraryPdfViewer').classList.add('hidden');$('libraryDetail').classList.add('hidden');$('libraryHome').classList.remove('hidden');$('libraryImages').classList.remove('hidden');$('libraryPdfs').classList.remove('hidden');activeLibraryCategory=null};
+function openLibraryImage(path){
+ const viewer=$('libraryImageViewer'),img=$('libraryImageFull'),title=$('libraryImageTitle');
+ if(!path||!viewer||!img)return;
+ img.src=libraryUrl(path);img.alt=path.split('/').pop();title.textContent=path.split('/').pop().replace(/^[0-9]+\s*-\s*/,'');
+ viewer.classList.remove('hidden');document.body.style.overflow='hidden';
+}
+function closeLibraryImage(){
+ $('libraryImageViewer').classList.add('hidden');$('libraryImageFull').removeAttribute('src');document.body.style.overflow='';
+}
+$('libraryImages').addEventListener('click',e=>{
+ const link=e.target.closest('a.library-image');if(!link)return;e.preventDefault();openLibraryImage(link.dataset.imagePath||link.getAttribute('href').replace(/^\//,''));
+});
+$('closeLibraryImage').onclick=closeLibraryImage;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('libraryImageViewer').classList.contains('hidden'))closeLibraryImage()});
+$('libraryBack').onclick=()=>{$('libraryPdfViewer').classList.add('hidden');closeLibraryImage();$('libraryDetail').classList.add('hidden');$('libraryHome').classList.remove('hidden');$('libraryImages').classList.remove('hidden');$('libraryPdfs').classList.remove('hidden');activeLibraryCategory=null};
 $('librarySearch').oninput=renderLibrary;renderLibrary();
 
 </script>
