@@ -223,7 +223,7 @@
 .library-image-viewer-content img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;background:#fff;border-radius:6px}
 @media(max-width:650px){.library-image-viewer{padding-left:10px;padding-right:10px}.library-image-viewer-toolbar{gap:8px}.library-image-viewer-toolbar button{padding:10px 12px;font-size:14px}.library-image-viewer-content img{max-height:calc(100dvh - 100px)}}
 
-.forgot-link{display:block;width:100%;margin-top:12px;padding:8px;background:transparent;color:#8b6b2f;text-decoration:underline;font-weight:600}.forgot-panel{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#faf9f6;text-align:left}.forgot-panel .error{min-height:18px}.error.success{color:#267447}
+.forgot-link{display:block;width:100%;margin-top:12px;padding:8px;background:transparent;color:#8b6b2f;text-decoration:underline;font-weight:600}.forgot-panel{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#faf9f6;text-align:left}.forgot-panel .error{min-height:18px}.error.success{color:#267447}.auth-switch{margin-top:12px;background:transparent;color:#8b6b2f;text-decoration:underline;width:100%}.admin-nav{display:none}.status-card{max-width:480px;margin:auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:28px;text-align:center}.status-card h2{margin-top:0}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -251,6 +251,19 @@
   <button type="button" id="cancelForgotPassword" class="secondary full" style="margin-top:8px">Cancelar</button>
   <div id="forgotPasswordMessage" class="error" aria-live="polite"></div>
 </form>
+<button type="button" id="showRegister" class="auth-switch">Sou fisioterapeuta e quero me cadastrar</button>
+<form id="registerForm" class="forgot-panel hidden">
+  <h3 style="margin-top:0">Cadastro de fisioterapeuta</h3>
+  <div class="field"><label for="registerName">Nome completo</label><input id="registerName" required autocomplete="name"></div>
+  <div class="field"><label for="registerEmail">E-mail</label><input id="registerEmail" type="email" required autocomplete="email"></div>
+  <div class="field"><label for="registerCrefito">CREFITO</label><input id="registerCrefito" required placeholder="Ex.: 123456-F"></div>
+  <div class="field"><label for="registerPassword">Senha (mínimo 8 caracteres)</label><input id="registerPassword" type="password" minlength="8" required autocomplete="new-password"></div>
+  <div class="field"><label for="registerPasswordConfirm">Confirmar senha</label><input id="registerPasswordConfirm" type="password" minlength="8" required autocomplete="new-password"></div>
+  <button type="submit" class="full">Criar minha conta</button>
+  <button type="button" id="cancelRegister" class="secondary full" style="margin-top:8px">Voltar ao login</button>
+  <div id="registerMessage" class="error" aria-live="polite"></div>
+  <p class="hint">Após confirmar seu e-mail, o cadastro ficará aguardando aprovação do administrador.</p>
+</form>
 <div class="hint">Acesso restrito. Use o e-mail e a senha cadastrados no Supabase.</div>
 </section></div>
 <div id="passwordResetView" class="login-wrap hidden"><section class="login">
@@ -264,8 +277,9 @@
     <div id="passwordResetMessage" class="error" aria-live="polite"></div>
   </form>
 </section></div>
+<div id="accessStatusView" class="login-wrap hidden"><section class="status-card"><h2 id="accessStatusTitle">Cadastro aguardando aprovação</h2><p id="accessStatusText">Seu cadastro foi recebido. Aguarde a liberação do administrador.</p><button type="button" id="statusLogout" class="full">Voltar ao login</button></section></div>
 <div id="app" class="app"><aside class="sidebar"><div class="brand"><img src="logo.png" alt=""><div><strong>Dra. Ana Paula Dourado</strong><small>FISIOTERAPIA</small></div></div>
-<nav class="nav"><button data-page="dashboard" class="active">▦ &nbsp; Visão geral</button><button data-page="patients">♙ &nbsp; Pacientes</button><button data-page="sessions">▣ &nbsp; Sessões</button><button data-page="finance">R$ &nbsp; Financeiro</button><button data-page="recovery">⚡ &nbsp; Recovery</button><button data-page="agenda">▦ &nbsp; Agenda</button><button data-page="library">▤ &nbsp; Biblioteca de exercícios</button></nav><div class="side-bottom">CREFITO: 450197-F<br><br><button class="secondary full" id="logout">Sair do sistema</button></div></aside>
+<nav class="nav"><button data-page="dashboard" class="active">▦ &nbsp; Visão geral</button><button data-page="patients">♙ &nbsp; Pacientes</button><button data-page="sessions">▣ &nbsp; Sessões</button><button data-page="finance">R$ &nbsp; Financeiro</button><button data-page="recovery">⚡ &nbsp; Recovery</button><button data-page="agenda">▦ &nbsp; Agenda</button><button data-page="library">▤ &nbsp; Biblioteca de exercícios</button><button data-page="admin" id="adminNav" class="admin-nav">♙ &nbsp; Administração</button></nav><div class="side-bottom">CREFITO: 450197-F<br><br><button class="secondary full" id="logout">Sair do sistema</button></div></aside>
 <main><header class="top" id="dashboardHeader"><div><h2 id="pageTitle">Visão geral</h2><p>Organize seus atendimentos em um só lugar.</p></div><div class="actions"><button class="secondary" id="exportBtn">Exportar backup</button><button id="quickAdd">+ Novo paciente</button></div></header>
 <div class="notice" id="dashboardNotice">Dados armazenados na nuvem Supabase. O acesso é protegido por autenticação e pelas políticas de segurança do banco.</div>
 <section id="dashboardPage"><div class="cards"><div class="card"><span>Pacientes cadastrados</span><strong id="kPatients">0</strong></div><div class="card"><span>Total de sessões contratadas</span><strong id="kTotalSessions">0</strong></div>
@@ -335,6 +349,7 @@
   <div id="libraryImageViewer" class="library-image-viewer hidden" role="dialog" aria-modal="true" aria-label="Visualização da imagem do exercício"><div class="library-image-viewer-toolbar"><button type="button" id="closeLibraryImage" class="secondary">← Voltar aos exercícios</button><strong id="libraryImageTitle" class="library-image-viewer-title"></strong></div><div class="library-image-viewer-content"><img id="libraryImageFull" alt="Imagem do exercício ampliada"></div></div>
  </div>
 </section>
+<section id="adminPage" class="hidden"><div class="panel"><h3>Solicitações de acesso</h3><p class="muted">Aprove, bloqueie ou reative o acesso dos fisioterapeutas.</p><div id="adminAccessMessage" class="error" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>CREFITO</th><th>Status</th><th>Cadastro</th><th>Ações</th></tr></thead><tbody id="adminAccessRows"></tbody></table></div></div></section>
 </main></div>
 <script>
 // CONFIGURAÇÃO: substitua apenas os dois valores abaixo pelos dados do seu projeto Supabase.
@@ -344,7 +359,7 @@ const $=id=>document.getElementById(id), money=v=>(Number(v)||0).toLocaleString(
 let sb=null, user=null, financeChartInstance=null;
 let data={patients:[],sessions:[],payments:[],recoveries:[],cycles:[]};function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function showPage(p){
-  ['dashboard','patients','sessions','finance','recovery','agenda','library'].forEach(x=>{
+  ['dashboard','patients','sessions','finance','recovery','agenda','library','admin'].forEach(x=>{
     $(x+'Page').classList.toggle('hidden',x!==p);
   });
 
@@ -358,11 +373,14 @@ function showPage(p){
     sessions:'Sessões',
     finance:'Financeiro',
     recovery:'Recovery',
-    agenda:'Agenda'
+    agenda:'Agenda',
+    library:'Biblioteca de exercícios',
+    admin:'Administração'
   })[p];
 
   $('dashboardHeader').classList.toggle('hidden',p!=='dashboard');
   $('dashboardNotice').classList.toggle('hidden',p!=='dashboard');
+   if(p==='admin')loadAdminAccess();
 }
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 function patientName(id){return data.patients.find(p=>p.id===id)?.name||'Paciente não encontrado'}
@@ -718,7 +736,43 @@ $('recoveryRows').innerHTML=data.recoveries.map(r=>`<tr>
 </tr>`).join('')||'<tr><td colspan="6" class="empty">Nenhum atendimento Recovery registrado.</td></tr>';renderFinanceChart(totalAReceber);
 }
 
-async function startApp(){user=(await sb.auth.getUser()).data.user;if(!user){$('loginView').style.display='grid';$('app').style.display='none';return}try{await loadData();$('loginView').style.display='none';$('app').style.display='block'}catch(e){alert('Não foi possível carregar os dados: '+e.message)}}
+let currentAccess=null,startingApp=false;
+async function startApp(){
+ if(startingApp)return;startingApp=true;
+ try{
+  user=(await sb.auth.getUser()).data.user;
+  if(!user){$('loginView').classList.remove('hidden');$('loginView').style.display='grid';$('app').style.display='none';return;}
+  const {data:access,error:accessError}=await sb.from('professional_access').select('user_id,email,display_name,crefito,role,status').eq('user_id',user.id).maybeSingle();
+  if(accessError)throw accessError;
+  currentAccess=access;
+  if(!access||access.status!=='approved'){
+   $('app').style.display='none';$('loginView').classList.add('hidden');$('accessStatusView').classList.remove('hidden');$('accessStatusTitle').textContent=access?.status==='blocked'?'Acesso bloqueado':'Cadastro aguardando aprovação';
+   $('accessStatusText').textContent=access?.status==='blocked'?'Seu acesso está bloqueado. Entre em contato com o administrador.':'Seu cadastro foi recebido. Aguarde a aprovação do administrador para acessar o sistema.';
+   await sb.auth.signOut();return;
+  }
+  $('accessStatusView').classList.add('hidden');$('loginView').classList.add('hidden');
+  $('adminNav').style.display=access.role==='admin'?'block':'none';
+  await loadData();$('app').style.display='block';
+ }catch(e){alert('Não foi possível carregar os dados: '+(e.message||e));}
+ finally{startingApp=false;}
+}
+async function loadAdminAccess(){
+ if(currentAccess?.role!=='admin')return;
+ const body=$('adminAccessRows');body.innerHTML='<tr><td colspan="6">Carregando...</td></tr>';
+ const {data,error}=await sb.from('professional_access').select('user_id,email,display_name,crefito,role,status,created_at').order('created_at',{ascending:false});
+ if(error){msg('adminAccessMessage',error.message);return;}
+ body.innerHTML=data.map(a=>`<tr><td>${esc(a.display_name||'—')}</td><td>${esc(a.email)}</td><td>${esc(a.crefito||'—')}</td><td><span class="pill">${esc(a.status)}</span></td><td>${new Date(a.created_at).toLocaleDateString('pt-BR')}</td><td>${a.role==='admin'?'Administrador':a.status==='approved'?`<button class="smallbtn danger" onclick="setProfessionalStatus('${a.user_id}','blocked')">Bloquear</button>`:a.status==='pending'?`<button class="smallbtn" onclick="setProfessionalStatus('${a.user_id}','approved')">Aprovar</button><button class="smallbtn danger" onclick="setProfessionalStatus('${a.user_id}','blocked')">Recusar</button>`:`<button class="smallbtn" onclick="setProfessionalStatus('${a.user_id}','approved')">Desbloquear</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Nenhum profissional cadastrado.</td></tr>';
+}
+async function setProfessionalStatus(id,status){
+ if(currentAccess?.role!=='admin'||id===user.id)return;
+ const action=status==='approved'?'aprovar':status==='blocked'?'bloquear':'alterar';
+ if(!confirm('Confirma '+action+' este profissional?'))return;
+ const {error}=await sb.from('professional_access').update({status,approved_at:status==='approved'?new Date().toISOString():null}).eq('user_id',id);
+ if(error){msg('adminAccessMessage',error.message);return;}
+ msg('adminAccessMessage','Acesso atualizado com sucesso.');await loadAdminAccess();
+}
+$('statusLogout').onclick=async()=>{await sb.auth.signOut();$('accessStatusView').classList.add('hidden');$('loginView').classList.remove('hidden');$('loginView').style.display='grid';};
+
 $('loginForm').onsubmit=async e=>{
  e.preventDefault();
  msg('loginError','');
@@ -728,6 +782,18 @@ $('loginForm').onsubmit=async e=>{
  const {error}=await sb.auth.signInWithPassword({email,password:$('password').value});
  if(error){msg('loginError','Não foi possível entrar: '+error.message);return;}
  await startApp();
+};
+$('showRegister').onclick=()=>{$('registerForm').classList.remove('hidden');$('forgotPasswordForm').classList.add('hidden');$('registerMessage').textContent='';};
+$('cancelRegister').onclick=()=>{$('registerForm').classList.add('hidden');$('registerForm').reset();$('registerMessage').textContent='';};
+$('registerForm').onsubmit=async e=>{
+ e.preventDefault();const message=$('registerMessage');message.classList.remove('success');message.textContent='';
+ const name=$('registerName').value.trim(),email=$('registerEmail').value.trim().toLowerCase(),crefito=$('registerCrefito').value.trim(),password=$('registerPassword').value;
+ if(password!==$('registerPasswordConfirm').value){message.textContent='As senhas não conferem.';return;}
+ if(password.length<8){message.textContent='A senha precisa ter pelo menos 8 caracteres.';return;}
+ const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:name,crefito},emailRedirectTo:window.location.origin+window.location.pathname}});
+ if(error){message.textContent='Não foi possível criar o cadastro: '+error.message;return;}
+ message.classList.add('success');message.textContent=data.session?'Cadastro criado. Confirme seu e-mail e aguarde a aprovação do administrador.':'Cadastro recebido! Confirme o e-mail enviado pelo Supabase. Depois, aguarde a aprovação do administrador.';
+ e.target.reset();
 };
 $('showForgotPassword').onclick=()=>{
  $('forgotPasswordForm').classList.remove('hidden');
