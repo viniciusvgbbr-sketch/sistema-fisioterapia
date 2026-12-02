@@ -831,7 +831,7 @@ async function startApp(){
    await sb.auth.signOut();return;
   }
   // Registra o último acesso sem impedir o login caso a coluna ainda não tenha sido criada.
-  const {error:lastAccessError}=await sb.from('professional_access').update({last_access_at:new Date().toISOString()}).eq('user_id',user.id);
+  const {error:lastAccessError}=await sb.rpc('record_professional_last_access');
   if(lastAccessError)console.warn('Não foi possível registrar o último acesso:',lastAccessError.message);
   $('accessStatusView').classList.add('hidden');$('loginView').classList.add('hidden');
   const isAdmin=access.role==='admin';
