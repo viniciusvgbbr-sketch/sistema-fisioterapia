@@ -241,6 +241,8 @@
 .admin-mode main{padding-top:28px}
 .admin-mode #adminPage{display:block!important}
 .admin-mode #adminPage .panel{max-width:1200px}
+
+.profile-preview{width:116px;height:116px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px}.profile-help{font-size:12px;color:var(--muted)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -296,7 +298,7 @@
 </section></div>
 <div id="accessStatusView" class="login-wrap hidden"><section class="status-card"><h2 id="accessStatusTitle">Cadastro aguardando aprovação</h2><p id="accessStatusText">Seu cadastro foi recebido. Aguarde a liberação do administrador.</p><button type="button" id="statusLogout" class="full">Voltar ao login</button></section></div>
 <div id="app" class="app"><aside class="sidebar"><div class="brand"><img src="logo.png" alt=""><div><strong>Dra. Ana Paula Dourado</strong><small>FISIOTERAPIA</small></div></div>
-<nav class="nav"><button data-page="dashboard" class="active">▦ &nbsp; Visão geral</button><button data-page="patients">♙ &nbsp; Pacientes</button><button data-page="sessions">▣ &nbsp; Sessões</button><button data-page="finance">R$ &nbsp; Financeiro</button><button data-page="recovery">⚡ &nbsp; Recovery</button><button data-page="agenda">▦ &nbsp; Agenda</button><button data-page="library">▤ &nbsp; Biblioteca de exercícios</button><button data-page="admin" id="adminNav" class="admin-nav">♙ &nbsp; Administração</button></nav><div class="side-bottom">CREFITO: 450197-F<br><br><button class="secondary full" id="logout">Sair do sistema</button></div></aside>
+<nav class="nav"><button data-page="dashboard" class="active">▦ &nbsp; Visão geral</button><button data-page="patients">♙ &nbsp; Pacientes</button><button data-page="sessions">▣ &nbsp; Sessões</button><button data-page="finance">R$ &nbsp; Financeiro</button><button data-page="recovery">⚡ &nbsp; Recovery</button><button data-page="agenda">▦ &nbsp; Agenda</button><button data-page="library">▤ &nbsp; Biblioteca de exercícios</button><button data-page="profile" id="profileNav">♙ &nbsp; Meu perfil</button><button data-page="admin" id="adminNav" class="admin-nav">♙ &nbsp; Administração</button></nav><div class="side-bottom">CREFITO: 450197-F<br><br><button class="secondary full" id="logout">Sair do sistema</button></div></aside>
 <main><header class="top" id="dashboardHeader"><div><h2 id="pageTitle">Visão geral</h2><p>Organize seus atendimentos em um só lugar.</p></div><div class="actions"><button class="secondary" id="exportBtn">Exportar backup</button><button id="quickAdd">+ Novo paciente</button></div></header>
 <div class="notice" id="dashboardNotice">Dados armazenados na nuvem Supabase. O acesso é protegido por autenticação e pelas políticas de segurança do banco.</div>
 <section id="dashboardPage"><div class="cards"><div class="card"><span>Pacientes cadastrados</span><strong id="kPatients">0</strong></div><div class="card"><span>Total de sessões contratadas</span><strong id="kTotalSessions">0</strong></div>
@@ -366,6 +368,16 @@
   <div id="libraryImageViewer" class="library-image-viewer hidden" role="dialog" aria-modal="true" aria-label="Visualização da imagem do exercício"><div class="library-image-viewer-toolbar"><button type="button" id="closeLibraryImage" class="secondary">← Voltar aos exercícios</button><strong id="libraryImageTitle" class="library-image-viewer-title"></strong></div><div class="library-image-viewer-content"><img id="libraryImageFull" alt="Imagem do exercício ampliada"></div></div>
  </div>
 </section>
+<section id="profilePage" class="hidden">
+<div class="panel"><h3>Meu perfil profissional</h3><p class="muted">Personalize a identificação que aparece na sua área de trabalho. A marca VGB continua na tela de login.</p>
+<form id="professionalProfileForm" class="formgrid">
+<div class="wide"><label>Logo profissional</label><div class="actions" style="align-items:center"><img id="profileLogoPreview" class="profile-preview" alt="Prévia da logo" src=""><div style="flex:1;min-width:180px"><input id="profileLogoFile" type="file" accept="image/png,image/jpeg,image/webp"><p class="profile-help">PNG, JPG ou WebP. Até 2 MB. A imagem será exibida no menu lateral.</p><button type="button" class="secondary" id="removeProfileLogo">Remover logo</button></div></div></div>
+<div><label for="profileName">Nome do fisioterapeuta *</label><input id="profileName" required maxlength="120" placeholder="Seu nome profissional"></div>
+<div><label for="profileCrefito">CREFITO *</label><input id="profileCrefito" required maxlength="40" placeholder="Ex.: 123456-F"></div>
+<div class="wide"><label for="profileClinic">Clínica ou consultório (opcional)</label><input id="profileClinic" maxlength="120" placeholder="Nome da clínica"></div>
+<div class="wide actions"><button type="submit">Salvar meu perfil</button></div>
+</form><div id="profileMessage" class="error" aria-live="polite"></div></div>
+</section>
 <section id="adminPage" class="hidden"><div class="panel"><h3>Solicitações de acesso</h3><p class="muted">Aprove, bloqueie ou reative o acesso dos fisioterapeutas.</p><div id="adminAccessMessage" class="error" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>CREFITO</th><th>Status</th><th>Cadastro</th><th>Ações</th></tr></thead><tbody id="adminAccessRows"></tbody></table></div></div></section>
 </main></div>
 <script>
@@ -378,16 +390,17 @@ let data={patients:[],sessions:[],payments:[],recoveries:[],cycles:[]};function 
 function showPage(p){
   if(currentAccess?.role==='admin' && p!=='admin') p='admin';
   if(currentAccess?.role!=='admin' && p==='admin') p='dashboard';
-  ['dashboard','patients','sessions','finance','recovery','agenda','library','admin'].forEach(x=>{
+  ['dashboard','patients','sessions','finance','recovery','agenda','library','profile','admin'].forEach(x=>{
     $(x+'Page').classList.toggle('hidden',x!==p);
   });
   document.querySelectorAll('.nav button').forEach(b=>{
     b.classList.toggle('active',b.dataset.page===p);
   });
-  $('pageTitle').textContent=({dashboard:'Visão geral',patients:'Pacientes',sessions:'Sessões',finance:'Financeiro',recovery:'Recovery',agenda:'Agenda',library:'Biblioteca de exercícios',admin:'Administração'})[p];
+  $('pageTitle').textContent=({dashboard:'Visão geral',patients:'Pacientes',sessions:'Sessões',finance:'Financeiro',recovery:'Recovery',agenda:'Agenda',library:'Biblioteca de exercícios',profile:'Meu perfil',admin:'Administração'})[p];
   $('dashboardHeader').classList.toggle('hidden',p!=='dashboard'||currentAccess?.role==='admin');
   $('dashboardNotice').classList.toggle('hidden',p!=='dashboard'||currentAccess?.role==='admin');
   if(p==='admin')loadAdminAccess();
+  if(p==='profile')loadProfessionalProfileForm();
 }
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 function patientName(id){return data.patients.find(p=>p.id===id)?.name||'Paciente não encontrado'}
@@ -743,7 +756,64 @@ $('recoveryRows').innerHTML=data.recoveries.map(r=>`<tr>
 </tr>`).join('')||'<tr><td colspan="6" class="empty">Nenhum atendimento Recovery registrado.</td></tr>';renderFinanceChart(totalAReceber);
 }
 
-let currentAccess=null,startingApp=false;
+let currentAccess=null,startingApp=false,professionalProfile=null,profileLogoPending=null,profileLogoRemoved=false;
+async function loadProfessionalProfile(){
+ const {data,error}=await sb.from('professional_profiles').select('display_name,crefito,clinic_name,logo_path').eq('user_id',user.id).maybeSingle();
+ if(error)throw error;
+ professionalProfile=data||{display_name:currentAccess?.display_name||user.user_metadata?.full_name||'',crefito:currentAccess?.crefito||user.user_metadata?.crefito||'',clinic_name:'',logo_path:null};
+ return professionalProfile;
+}
+function applyProfessionalBrand(){
+ const img=document.querySelector('.sidebar .brand img');
+ const name=document.querySelector('.sidebar .brand strong');
+ const sub=document.querySelector('.sidebar .brand small');
+ const sideBottom=document.querySelector('.sidebar .side-bottom');
+ if(currentAccess?.role==='admin')return;
+ const prof=professionalProfile||{};
+ name.textContent=prof.display_name||'Fisioterapeuta';
+ sub.textContent=prof.clinic_name||'FISIOTERAPIA';
+ if(prof.logo_path){const {data}=sb.storage.from('professional-logos').getPublicUrl(prof.logo_path);img.src=data.publicUrl;}
+ else img.src='logo.png';
+ img.alt='Logo de '+(prof.display_name||'profissional');
+ sideBottom.innerHTML=`CREFITO: ${esc(prof.crefito||'Não informado')}<br><br><button class="secondary full" id="logout">Sair do sistema</button>`;
+ $('logout').onclick=logoutCurrentUser;
+}
+async function loadProfessionalProfileForm(){
+ if(currentAccess?.role==='admin')return;
+ const p=professionalProfile||await loadProfessionalProfile();
+ $('profileName').value=p.display_name||'';$('profileCrefito').value=p.crefito||'';$('profileClinic').value=p.clinic_name||'';
+ profileLogoPending=null;profileLogoRemoved=false;
+ const preview=$('profileLogoPreview');
+ if(p.logo_path){const {data}=sb.storage.from('professional-logos').getPublicUrl(p.logo_path);preview.src=data.publicUrl;}
+ else preview.src='logo.png';
+}
+$('profileLogoFile').onchange=()=>{
+ const file=$('profileLogoFile').files?.[0];if(!file)return;
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)){msg('profileMessage','Escolha uma imagem PNG, JPG ou WebP.');$('profileLogoFile').value='';return;}
+ if(file.size>2*1024*1024){msg('profileMessage','A logo deve ter no máximo 2 MB.');$('profileLogoFile').value='';return;}
+ profileLogoPending=file;profileLogoRemoved=false;$('profileLogoPreview').src=URL.createObjectURL(file);msg('profileMessage','');
+};
+$('removeProfileLogo').onclick=()=>{profileLogoPending=null;profileLogoRemoved=true;$('profileLogoFile').value='';$('profileLogoPreview').src='logo.png';};
+$('professionalProfileForm').onsubmit=async e=>{
+ e.preventDefault();msg('profileMessage','');
+ const display_name=$('profileName').value.trim(),crefito=$('profileCrefito').value.trim(),clinic_name=$('profileClinic').value.trim()||null;
+ if(!display_name||!crefito){msg('profileMessage','Informe seu nome profissional e CREFITO.');return;}
+ let logo_path=professionalProfile?.logo_path||null;
+ if(profileLogoPending){
+  const ext=profileLogoPending.type==='image/png'?'png':profileLogoPending.type==='image/webp'?'webp':'jpg';
+  const path=`${user.id}/logo.${ext}`;
+  const {error:uploadError}=await sb.storage.from('professional-logos').upload(path,profileLogoPending,{upsert:true,contentType:profileLogoPending.type});
+  if(uploadError){msg('profileMessage','Não foi possível enviar a logo: '+uploadError.message);return;}
+  logo_path=path;
+ }
+ if(profileLogoRemoved&&logo_path){await sb.storage.from('professional-logos').remove([logo_path]);logo_path=null;}
+ const row={user_id:user.id,display_name,crefito,clinic_name,logo_path,updated_at:new Date().toISOString()};
+ const {error}=await sb.from('professional_profiles').upsert(row,{onConflict:'user_id'});
+ if(error){msg('profileMessage','Não foi possível salvar o perfil: '+error.message);return;}
+ professionalProfile=row;applyProfessionalBrand();msg('profileMessage','Perfil salvo com sucesso.');$('profileMessage').classList.add('success');
+};
+async function logoutCurrentUser(){await sb.auth.signOut();user=null;currentAccess=null;professionalProfile=null;$('app').classList.remove('admin-mode');$('app').style.display='none';$('loginView').classList.remove('hidden');$('loginView').style.display='grid';$('password').value='';}
+
 async function startApp(){
  if(startingApp)return;startingApp=true;
  try{
@@ -761,6 +831,7 @@ async function startApp(){
   const isAdmin=access.role==='admin';
   $('app').classList.toggle('admin-mode',isAdmin);
   $('adminNav').style.display=isAdmin?'block':'none';
+  $('profileNav').style.display=isAdmin?'none':'block';
   const brandImage=document.querySelector('.sidebar .brand img');
   const brandName=document.querySelector('.sidebar .brand strong');
   const brandSubtitle=document.querySelector('.sidebar .brand small');
@@ -781,6 +852,8 @@ async function startApp(){
    $('app').style.display='block';
   }else{
    $('app').classList.remove('admin-mode');
+   professionalProfile=await loadProfessionalProfile();
+   applyProfessionalBrand();
    await loadData();
    showPage('dashboard');
    $('app').style.display='block';
@@ -862,7 +935,7 @@ $('passwordResetForm').onsubmit=async e=>{
  message.classList.add('success');message.textContent='Senha atualizada. Entrando no sistema...';
  await startApp();
 };
-$('logout').onclick=async()=>{await sb.auth.signOut();user=null;currentAccess=null;$('app').classList.remove('admin-mode');$('app').style.display='none';$('loginView').classList.remove('hidden');$('loginView').style.display='grid';$('password').value=''};
+$('logout').onclick=logoutCurrentUser;
 $('quickAdd').onclick=()=>showPage('patients');$('patientSearch').oninput=render;
 $('patientForm').onsubmit=async e=>{e.preventDefault();msg('patientError','');const id=$('pId').value;const row={owner_id:user.id,name:$('pName').value.trim(),phone:$('pPhone').value||null,birth_date:$('pBirth').value||null,billing_model:$('pModel').value,agreed_value:Number($('pValue').value)||0,package_quantity:Number($('pQty').value)||null,administrative_notes:$('pNotes').value||null};let q=id?sb.from('patients').update(row).eq('id',id):sb.from('patients').insert(row);const {error}=await q;if(error){msg('patientError',error.message);return}e.target.reset();$('pId').value='';await loadData()};
 function editPatient(id){let p=data.patients.find(x=>x.id===id);if(!p)return;showPage('patients');$('pId').value=p.id;$('pName').value=p.name;$('pPhone').value=p.phone;$('pBirth').value=p.birth;$('pModel').value=p.model;$('pValue').value=p.value;$('pQty').value=p.qty||'';$('pNotes').value=p.notes;window.scrollTo(0,0)}
