@@ -211,8 +211,7 @@
 .finance-chart-panel { background:linear-gradient(180deg,#fff 0%,#fdfcf9 100%); }
 
 
-.library-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.library-toolbar input{max-width:360px}.library-categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.library-category{border:1px solid var(--line);border-radius:12px;background:#fff;padding:15px;text-align:left;color:var(--ink);width:100%}.library-category strong{display:block;margin-bottom:5px}.library-category small{color:var(--muted)}.library-doc{border:1px solid var(--line);border-radius:12px;background:#fff;padding:14px;margin:10px 0}.library-doc h4{margin:0 0 8px}.library-images{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}.library-image{border:1px solid var(--line);border-radius:10px;padding:7px;background:#fff}.library-image img{width:100%;height:125px;object-fit:contain;background:#f7f6f2;border-radius:6px}.library-image span{display:block;font-size:12px;margin-top:6px}.library-pdf{width:100%;height:75vh;border:1px solid var(--line);border-radius:10px}.library-back{margin-bottom:12px;position:sticky;top:8px;z-index:20;box-shadow:0 2px 10px #00000018}
-@media(max-width:650px){.library-back{position:sticky;top:8px;width:100%;padding:13px;margin-bottom:14px}.library-pdf{height:72vh;min-height:520px}}
+.library-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.library-toolbar input{max-width:360px}.library-categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.library-category{border:1px solid var(--line);border-radius:12px;background:#fff;padding:15px;text-align:left;color:var(--ink);width:100%}.library-category strong{display:block;margin-bottom:5px}.library-category small{color:var(--muted)}.library-doc{border:1px solid var(--line);border-radius:12px;background:#fff;padding:14px;margin:10px 0}.library-doc h4{margin:0 0 8px}.library-images{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}.library-image{border:1px solid var(--line);border-radius:10px;padding:7px;background:#fff}.library-image img{width:100%;height:125px;object-fit:contain;background:#f7f6f2;border-radius:6px}.library-image span{display:block;font-size:12px;margin-top:6px}.library-pdf{width:100%;height:75vh;border:1px solid var(--line);border-radius:10px}.library-back{margin-bottom:12px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -303,6 +302,13 @@
   <div id="libraryHome"><div class="library-toolbar"><input id="librarySearch" placeholder="Buscar categoria ou exercício..."></div><div id="libraryCategories" class="library-categories"></div></div>
   <div id="libraryDetail" class="hidden"><button type="button" class="secondary library-back" id="libraryBack">← Todas as categorias</button><h3 id="libraryTitle"></h3><div id="libraryPdfs"></div><h3 style="margin-top:20px">Imagens dos exercícios</h3><div id="libraryImages" class="library-images"></div></div>
  </div>
+</section>
+<section id="libraryPdfViewer" class="hidden" aria-label="Visualizador de PDF" style="position:fixed;inset:0;z-index:1000;background:#f5f4f1;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);overflow:auto">
+ <div style="position:sticky;top:0;z-index:2;background:#191919;padding:10px;border-radius:0 0 12px 12px;display:flex;align-items:center;gap:10px">
+  <button type="button" id="closeLibraryPdf" style="background:#c5a15a;color:#171717;min-height:44px">← Voltar à biblioteca</button>
+  <strong id="libraryPdfTitle" style="color:#fff;font-size:13px;overflow-wrap:anywhere"></strong>
+ </div>
+ <iframe id="libraryPdfFrame" title="Documento PDF" style="display:block;width:100%;height:calc(100dvh - 86px);min-height:65vh;border:0;background:#fff;margin-top:8px" loading="eager"></iframe>
 </section>
 </main></div>
 <script>
@@ -894,9 +900,23 @@ function renderLibrary(){
 }
 function openLibraryCategory(i){
  activeLibraryCategory=LIBRARY_CATEGORIES[i];$('libraryHome').classList.add('hidden');$('libraryDetail').classList.remove('hidden');$('libraryTitle').textContent=activeLibraryCategory.name;
- $('libraryPdfs').innerHTML=activeLibraryCategory.pdfs.map((p,n)=>`<div class="library-doc"><h4>${esc(p.split('/').pop())}</h4><div class="actions"><a href="#library-pdf-${n}" onclick="document.getElementById('library-pdf-${n}').scrollIntoView({behavior:'smooth',block:'start'});return false;">Abrir PDF aqui</a><a href="${libraryUrl(p)}" download>Baixar PDF</a></div><iframe id="library-pdf-${n}" class="library-pdf" loading="lazy" src="${libraryUrl(p)}#toolbar=1&navpanes=0"></iframe></div>`).join('')||'<p class="muted">Não há PDF nesta categoria.</p>';
+ $('libraryPdfs').innerHTML=activeLibraryCategory.pdfs.map((p,n)=>`<div class="library-doc"><h4>${esc(p.split('/').pop())}</h4><div class="actions"><button type="button" class="secondary" onclick="openLibraryPdf(${n})">Abrir PDF</button><a href="${libraryUrl(p)}" download>Baixar PDF</a></div></div>`).join('')||'<p class="muted">Não há PDF nesta categoria.</p>';
  $('libraryImages').innerHTML=activeLibraryCategory.images.map(p=>`<a class="library-image" href="${libraryUrl(p)}" target="_blank" rel="noopener"><img loading="lazy" src="${libraryUrl(p)}" alt="${esc(p.split('/').pop())}"><span>${esc(p.split('/').pop().replace(/^[0-9]+\s*-\s*/,''))}</span></a>`).join('');
 }
+function openLibraryPdf(index){
+ const path=activeLibraryCategory?.pdfs?.[index];
+ if(!path)return;
+ $('libraryPdfTitle').textContent=path.split('/').pop();
+ $('libraryPdfFrame').src=libraryUrl(path)+'#toolbar=1&navpanes=0';
+ $('libraryPdfViewer').classList.remove('hidden');
+ document.body.style.overflow='hidden';
+}
+function closeLibraryPdf(){
+ $('libraryPdfFrame').src='about:blank';
+ $('libraryPdfViewer').classList.add('hidden');
+ document.body.style.overflow='';
+}
+$('closeLibraryPdf').onclick=closeLibraryPdf;
 $('libraryBack').onclick=()=>{$('libraryDetail').classList.add('hidden');$('libraryHome').classList.remove('hidden');activeLibraryCategory=null};
 $('librarySearch').oninput=renderLibrary;renderLibrary();
 
