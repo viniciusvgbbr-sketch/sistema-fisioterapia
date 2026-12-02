@@ -361,8 +361,8 @@ async function loadData(){
   qty:Number(x.package_quantity)||0,
   notes:x.administrative_notes||'',
   created:x.created_at,
-  packageStart:x.data_de_inicio_do_pacote||'',
-  packageStartAt:x.pacote_inicio_em||''
+  packageStart:x.package_start_date||'',
+  packageStartAt:x.package_start_at||''
  }));
 
  data.sessions=s.data.map(x=>({
@@ -755,7 +755,7 @@ async function newAgreement(id){
   description:'Novo acordo - pacote de '+qtd+' sessões'
  }).select('id').single();
  if(erroPagamento){alert('Não foi possível registrar o valor pendente: '+erroPagamento.message);return;}
- const {error}=await sb.from('patients').update({billing_model:'Pacote',agreed_value:valor,package_quantity:qtd,data_de_inicio_do_pacote:dataHoje,pacote_inicio_em:inicioISO}).eq('id',id);
+ const {error}=await sb.from('patients').update({billing_model:'Pacote',agreed_value:valor,package_quantity:qtd,package_start_date:dataHoje,package_start_at:inicioISO}).eq('id',id);
  if(error){
   await sb.from('payments').delete().eq('id',pagamento.id);
   alert('Não foi possível salvar o novo acordo: '+error.message+'\nO lançamento pendente foi revertido.');
@@ -781,7 +781,7 @@ async function newAgreement(id){
   if(erroPagamento){alert('Não foi possível registrar o valor pendente: '+erroPagamento.message);return;}
   pagamentoId=pagamento.id;
  }
- const {error}=await sb.from('patients').update({data_de_inicio_do_pacote:dataHoje,pacote_inicio_em:agora.toISOString()}).eq('id',id);
+ const {error}=await sb.from('patients').update({package_start_date:dataHoje,package_start_at:agora.toISOString()}).eq('id',id);
  if(error){
   if(pagamentoId)await sb.from('payments').delete().eq('id',pagamentoId);
   alert('Não foi possível regularizar o início do pacote: '+error.message+'\nNenhum pagamento novo foi mantido.');
@@ -797,7 +797,7 @@ async function renewPackage(id){
  if(!confirm('Renovar o pacote de '+p.name+' com '+p.qty+' sessões por '+money(p.value)+'?'))return;
  const hojeLocal=new Date();
  const dataHoje=hojeLocal.getFullYear()+'-'+String(hojeLocal.getMonth()+1).padStart(2,'0')+'-'+String(hojeLocal.getDate()).padStart(2,'0');
- const {error}=await sb.from('patients').update({data_de_inicio_do_pacote:dataHoje,pacote_inicio_em:new Date().toISOString()}).eq('id',id);
+ const {error}=await sb.from('patients').update({package_start_date:dataHoje,package_start_at:new Date().toISOString()}).eq('id',id);
  if(error){alert('Erro ao renovar pacote: '+error.message);return;}
  await loadData();
  alert('Pacote renovado com sucesso!');
