@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<link rel="icon" type="image/png" href="/icon-192.webp">
+<link rel="icon" type="image/png" href="/icon-192.png">
 <link rel="manifest" href="/manifest.json">
-<link rel="apple-touch-icon" href="/icon-192.webp">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#9b7837">
@@ -230,7 +230,7 @@
 </head>
 <body>
 <div id="loginView" class="login-wrap"><section class="login">
-<img class="brand-logo" src="logo.webp" alt="Logo Dra. Ana Paula Dourado" onerror="this.style.display='none'">
+<img class="brand-logo" src="logo.png" alt="Logo Dra. Ana Paula Dourado" onerror="this.style.display='none'">
 <h1>Dra. Ana Paula Dourado</h1><div class="gold">FISIOTERAPEUTA</div><p class="muted">Sistema de gestão de atendimentos</p>
 <form id="loginForm">
 <div class="field">
@@ -254,7 +254,7 @@
 <div class="hint">Acesso restrito. Use o e-mail e a senha cadastrados no Supabase.</div>
 </section></div>
 <div id="passwordResetView" class="login-wrap hidden"><section class="login">
-  <img class="brand-logo" src="logo.webp" alt="Logo Dra. Ana Paula Dourado" onerror="this.style.display='none'">
+  <img class="brand-logo" src="logo.png" alt="Logo Dra. Ana Paula Dourado" onerror="this.style.display='none'">
   <h1>Definir nova senha</h1><div class="gold">FISIOTERAPIA</div>
   <p class="muted">Digite e confirme sua nova senha de acesso.</p>
   <form id="passwordResetForm">
@@ -264,7 +264,7 @@
     <div id="passwordResetMessage" class="error" aria-live="polite"></div>
   </form>
 </section></div>
-<div id="app" class="app"><aside class="sidebar"><div class="brand"><img src="logo.webp" alt=""><div><strong>Dra. Ana Paula Dourado</strong><small>FISIOTERAPIA</small></div></div>
+<div id="app" class="app"><aside class="sidebar"><div class="brand"><img src="logo.png" alt=""><div><strong>Dra. Ana Paula Dourado</strong><small>FISIOTERAPIA</small></div></div>
 <nav class="nav"><button data-page="dashboard" class="active">▦ &nbsp; Visão geral</button><button data-page="patients">♙ &nbsp; Pacientes</button><button data-page="sessions">▣ &nbsp; Sessões</button><button data-page="finance">R$ &nbsp; Financeiro</button><button data-page="recovery">⚡ &nbsp; Recovery</button><button data-page="agenda">▦ &nbsp; Agenda</button><button data-page="library">▤ &nbsp; Biblioteca de exercícios</button></nav><div class="side-bottom">CREFITO: 450197-F<br><br><button class="secondary full" id="logout">Sair do sistema</button></div></aside>
 <main><header class="top" id="dashboardHeader"><div><h2 id="pageTitle">Visão geral</h2><p>Organize seus atendimentos em um só lugar.</p></div><div class="actions"><button class="secondary" id="exportBtn">Exportar backup</button><button id="quickAdd">+ Novo paciente</button></div></header>
 <div class="notice" id="dashboardNotice">Dados armazenados na nuvem Supabase. O acesso é protegido por autenticação e pelas políticas de segurança do banco.</div>
@@ -589,24 +589,26 @@ function aplicarAjustesMensais(p, devido){
  return Math.max(0,devido-reducao);
 }
 function render(){
- $('kPatients').textContent=data.patients.length;$('kSessions').textContent=data.sessions.filter(s=>s.status==='Realizada').length;const totalSessoesRestantes=data.patients.reduce((total,p)=>{
- const inicioPacote=p.packageStart||String(p.created||'').slice(0,10);
-   const realizadasPaciente=data.sessions.filter(s=>
- s.patient===p.id&&
- s.status==='Realizada'&&
- sessionBelongsToCurrentPackage(p,s)
-).length;
- return total+(p.qty?Math.max(0,p.qty-realizadasPaciente):0);
-},0);
-$('kRemaining').textContent=totalSessoesRestantes;const totalSessoesContratadas=data.patients.reduce((total,p)=>total+(Number(p.qty)||0),0);
-$('kTotalSessions').textContent=totalSessoesContratadas;
+ $('kPatients').textContent=data.patients.length;
+ const totalSessoesContratadas=data.patients.reduce((total,p)=>total+(Number(p.qty)||0),0);
+ const totalSessoesRealizadasPacotes=data.patients.reduce((total,p)=>{
+  if(!(Number(p.qty)>0))return total;
+  const realizadasPaciente=data.sessions.filter(s=>
+   s.patient===p.id&&s.status==='Realizada'&&sessionBelongsToCurrentPackage(p,s)
+  ).length;
+  return total+realizadasPaciente;
+ },0);
+ const totalSessoesRestantes=Math.max(0,totalSessoesContratadas-totalSessoesRealizadasPacotes);
+ $('kTotalSessions').textContent=totalSessoesContratadas;
+ $('kSessions').textContent=totalSessoesRealizadasPacotes;
+ $('kRemaining').textContent=totalSessoesRestantes;
  const hoje=new Date();
 const mesAtual=hoje.getFullYear()+'-'+String(hoje.getMonth()+1).padStart(2,'0');
 
-$('kPaid').textContent=money([
- ...data.payments,
- ...data.recoveries
-].filter(p=>p.status==='Recebido').reduce((a,p)=>a+Number(p.value||0),0));
+const totalRecebidoGeral=[...data.payments,...data.recoveries]
+ .filter(p=>String(p.status||'').trim().toLocaleLowerCase('pt-BR')==='recebido')
+ .reduce((a,p)=>a+Number(p.value||0),0);
+$('kPaid').textContent=money(totalRecebidoGeral);
 
 $('kMonth').textContent=money([
  ...data.payments,
@@ -640,31 +642,9 @@ const realizadas=data.sessions.filter(s=>
 
 $('kDue').textContent=money(totalAReceber);
 
-const valorPacientes=data.patients.reduce((total,p)=>{
- let valor=0;
-
- if(p.model==='Por sessão'){
-  const realizadas=data.sessions.filter(s=>
- s.patient===p.id &&
- s.status==='Realizada' &&
- (p.model!=='Pacote' || String(s.date).slice(0,10)>=inicioPacote)
-).length;
-  valor=realizadas*p.value;
- }else if(p.model==='Pacote'){
-  valor=p.value;
- }else if(p.model==='Mensal'){
-  // Não projetar mensalidades futuras/recorrentes sem novo acordo.
-  valor=0;
- }
-
- return total+valor;
-},0);
-
-const valorRecovery=data.recoveries
- .reduce((total,r)=>total+Number(r.value||0),0);
-const valorTotalContratado=valorPacientes+valorRecovery;
-
-$('kTotal').textContent=money(valorTotalContratado);
+// Total financeiro projetado: tudo o que já foi recebido + o saldo calculado a receber.
+const valorTotalFinanceiro=totalRecebidoGeral+totalAReceber;
+$('kTotal').textContent=money(valorTotalFinanceiro);
  let q=($('patientSearch').value||'').toLowerCase();$('patientRows').innerHTML=data.patients.filter(p=>p.name.toLowerCase().includes(q)).map(p=>{
 const inicioPacote=p.packageStart||String(p.created||'').slice(0,10);
 const realizadas=data.sessions.filter(s=>
