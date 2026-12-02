@@ -212,7 +212,9 @@
 
 
 .library-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.library-toolbar input{max-width:360px}.library-categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.library-category{border:1px solid var(--line);border-radius:12px;background:#fff;padding:15px;text-align:left;color:var(--ink);width:100%}.library-category strong{display:block;margin-bottom:5px}.library-category small{color:var(--muted)}.library-doc{border:1px solid var(--line);border-radius:12px;background:#fff;padding:14px;margin:10px 0}.library-doc h4{margin:0 0 8px}.library-images{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}.library-image{border:1px solid var(--line);border-radius:10px;padding:7px;background:#fff}.library-image img{width:100%;height:125px;object-fit:contain;background:#f7f6f2;border-radius:6px}.library-image span{display:block;font-size:12px;margin-top:6px}.library-pdf{width:100%;height:75vh;border:1px solid var(--line);border-radius:10px}.library-back{margin-bottom:12px}
+.library-pdf-viewer{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:#f0efec;overflow:hidden}.library-pdf-toolbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px;background:#191919;color:#fff}.library-pdf-toolbar strong{flex:1;min-width:120px;font-size:13px;overflow-wrap:anywhere}.library-pdf-pages{padding:10px;display:grid;gap:12px}.library-pdf-pages canvas{display:block;width:100%;height:auto;max-width:100%;margin:0 auto;background:#fff;box-shadow:0 2px 8px #0002}.library-pdf-error{padding:18px;color:#8d2929;background:#fff}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -300,15 +302,8 @@
  <div class="panel">
   <div class="toolbar"><h3>Biblioteca de exercícios</h3><span class="muted">Materiais originais em PDF e imagens</span></div>
   <div id="libraryHome"><div class="library-toolbar"><input id="librarySearch" placeholder="Buscar categoria ou exercício..."></div><div id="libraryCategories" class="library-categories"></div></div>
-  <div id="libraryDetail" class="hidden"><button type="button" class="secondary library-back" id="libraryBack">← Todas as categorias</button><h3 id="libraryTitle"></h3><div id="libraryPdfs"></div><h3 style="margin-top:20px">Imagens dos exercícios</h3><div id="libraryImages" class="library-images"></div></div>
+  <div id="libraryDetail" class="hidden"><button type="button" class="secondary library-back" id="libraryBack">← Todas as categorias</button><h3 id="libraryTitle"></h3><div id="libraryPdfs"></div><div id="libraryPdfViewer" class="library-pdf-viewer hidden"><div class="library-pdf-toolbar"><button type="button" id="closeLibraryPdf" class="secondary">← Voltar aos documentos</button><strong id="libraryPdfTitle">Documento PDF</strong><a id="libraryPdfDownload" style="color:#fff" download>Baixar</a></div><div id="libraryPdfPages" class="library-pdf-pages"></div></div><h3 style="margin-top:20px">Imagens dos exercícios</h3><div id="libraryImages" class="library-images"></div></div>
  </div>
-</section>
-<section id="libraryPdfViewer" class="hidden" aria-label="Visualizador de PDF" style="position:fixed;inset:0;z-index:1000;background:#f5f4f1;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);overflow:auto">
- <div style="position:sticky;top:0;z-index:2;background:#191919;padding:10px;border-radius:0 0 12px 12px;display:flex;align-items:center;gap:10px">
-  <button type="button" id="closeLibraryPdf" style="background:#c5a15a;color:#171717;min-height:44px">← Voltar à biblioteca</button>
-  <strong id="libraryPdfTitle" style="color:#fff;font-size:13px;overflow-wrap:anywhere"></strong>
- </div>
- <iframe id="libraryPdfFrame" title="Documento PDF" style="display:block;width:100%;height:calc(100dvh - 86px);min-height:65vh;border:0;background:#fff;margin-top:8px" loading="eager"></iframe>
 </section>
 </main></div>
 <script>
@@ -900,24 +895,32 @@ function renderLibrary(){
 }
 function openLibraryCategory(i){
  activeLibraryCategory=LIBRARY_CATEGORIES[i];$('libraryHome').classList.add('hidden');$('libraryDetail').classList.remove('hidden');$('libraryTitle').textContent=activeLibraryCategory.name;
+ $('libraryPdfViewer').classList.add('hidden');$('libraryPdfs').classList.remove('hidden');$('libraryPdfPages').innerHTML='';
  $('libraryPdfs').innerHTML=activeLibraryCategory.pdfs.map((p,n)=>`<div class="library-doc"><h4>${esc(p.split('/').pop())}</h4><div class="actions"><button type="button" class="secondary" onclick="openLibraryPdf(${n})">Abrir PDF</button><a href="${libraryUrl(p)}" download>Baixar PDF</a></div></div>`).join('')||'<p class="muted">Não há PDF nesta categoria.</p>';
  $('libraryImages').innerHTML=activeLibraryCategory.images.map(p=>`<a class="library-image" href="${libraryUrl(p)}" target="_blank" rel="noopener"><img loading="lazy" src="${libraryUrl(p)}" alt="${esc(p.split('/').pop())}"><span>${esc(p.split('/').pop().replace(/^[0-9]+\s*-\s*/,''))}</span></a>`).join('');
 }
-function openLibraryPdf(index){
- const path=activeLibraryCategory?.pdfs?.[index];
- if(!path)return;
- $('libraryPdfTitle').textContent=path.split('/').pop();
- $('libraryPdfFrame').src=libraryUrl(path)+'#toolbar=1&navpanes=0';
- $('libraryPdfViewer').classList.remove('hidden');
- document.body.style.overflow='hidden';
+async function openLibraryPdf(index){
+ const path=activeLibraryCategory?.pdfs?.[index];if(!path)return;
+ const viewer=$('libraryPdfViewer'),pages=$('libraryPdfPages'),url=libraryUrl(path);
+ $('libraryPdfTitle').textContent=path.split('/').pop();$('libraryPdfDownload').href=url;$('libraryPdfDownload').setAttribute('download',path.split('/').pop());
+ $('libraryPdfs').classList.add('hidden');$('libraryImages').classList.add('hidden');$('libraryPdfViewer').classList.remove('hidden');pages.innerHTML='<div class="empty">Carregando documento...</div>';
+ viewer.scrollIntoView({behavior:'smooth',block:'start'});
+ try{
+  if(!window.pdfjsLib)throw new Error('O visualizador de PDF não carregou. Verifique a conexão e tente novamente.');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({url}).promise;pages.innerHTML='';
+  for(let n=1;n<=pdf.numPages;n++){
+   const page=await pdf.getPage(n);const base=page.getViewport({scale:1});
+   const width=Math.max(280,Math.min(pages.clientWidth-20,1100));const scale=width/base.width;
+   const viewport=page.getViewport({scale});const canvas=document.createElement('canvas');const ctx=canvas.getContext('2d');
+   const ratio=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.floor(viewport.width*ratio);canvas.height=Math.floor(viewport.height*ratio);canvas.style.width=viewport.width+'px';canvas.style.height=viewport.height+'px';
+   ctx.setTransform(ratio,0,0,ratio,0,0);pages.appendChild(canvas);await page.render({canvasContext:ctx,viewport}).promise;
+  }
+ }catch(err){pages.innerHTML='<div class="library-pdf-error">Não foi possível abrir este PDF dentro do sistema: '+esc(err.message||err)+'. Use a opção Baixar para consultar o arquivo.</div>';}
 }
-function closeLibraryPdf(){
- $('libraryPdfFrame').src='about:blank';
- $('libraryPdfViewer').classList.add('hidden');
- document.body.style.overflow='';
-}
+function closeLibraryPdf(){ $('libraryPdfViewer').classList.add('hidden');$('libraryPdfs').classList.remove('hidden');$('libraryImages').classList.remove('hidden');$('libraryPdfPages').innerHTML='';$('libraryPdfs').scrollIntoView({behavior:'smooth',block:'start'}); }
 $('closeLibraryPdf').onclick=closeLibraryPdf;
-$('libraryBack').onclick=()=>{$('libraryDetail').classList.add('hidden');$('libraryHome').classList.remove('hidden');activeLibraryCategory=null};
+$('libraryBack').onclick=()=>{$('libraryPdfViewer').classList.add('hidden');$('libraryDetail').classList.add('hidden');$('libraryHome').classList.remove('hidden');$('libraryImages').classList.remove('hidden');$('libraryPdfs').classList.remove('hidden');activeLibraryCategory=null};
 $('librarySearch').oninput=renderLibrary;renderLibrary();
 
 </script>
