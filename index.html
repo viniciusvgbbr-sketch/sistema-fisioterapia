@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#9b7837">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dra. Ana Paula Dourado | Gestão de Fisioterapia</title>
+<title>VGB | Sistema de Gestão de Atendimentos</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--gold:#c5a15a;--ink:#171717;--muted:#777;--bg:#f5f4f1;--line:#e7e2d8;--white:#fff;--red:#a33b36}*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;background:#1b1b1b;color:#fff;font-weight:650}button:hover{opacity:.9}button.secondary{background:#eeeae1;color:#242424}button.danger{background:#fff0ef;color:var(--red)}input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink)}label{display:block;font-size:13px;color:#655f54;margin:0 0 5px}.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px}.login{background:white;width:min(420px,100%);padding:30px;border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px #0000000d;text-align:center}.brand-logo{width:125px;height:125px;object-fit:contain}.login-brand-vgb .brand-logo{width:min(100%,260px);height:145px;object-fit:contain;margin:0 auto 6px}.login-brand-vgb h1{font-size:27px;letter-spacing:3px;font-weight:800}.login-brand-vgb .gold{font-size:12px;font-weight:750;letter-spacing:2.5px}.login-brand-vgb .muted{margin-top:5px}.login h1{font-size:21px;margin:10px 0 0}.gold{color:var(--gold);letter-spacing:2px}.muted{color:var(--muted)}.login form{text-align:left;margin-top:22px}.field{margin:12px 0}.full{width:100%}.hint{font-size:12px;color:var(--muted);margin-top:15px}.app{display:none;min-height:100vh}.sidebar{position:fixed;inset:0 auto 0 0;width:240px;background:#191919;color:#fff;padding:22px 16px;display:flex;flex-direction:column;z-index:2}.brand{display:flex;align-items:center;gap:10px;padding:0 5px 22px}.brand img{width:48px;height:48px;object-fit:contain;background:white;border-radius:8px}.brand strong{display:block;font-size:13px}.brand small{color:var(--gold);letter-spacing:1px}.nav{display:grid;gap:6px}.nav button{background:transparent;color:#ddd;text-align:left;font-weight:600}.nav button.active,.nav button:hover{background:#333;color:var(--gold)}.side-bottom{margin-top:auto;font-size:12px;color:#bbb;padding:12px}.side-bottom .secondary{background:#333;color:white}main{margin-left:240px;padding:28px;max-width:1500px}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:24px}.top h2{margin:0;font-size:25px}.top p{margin:3px 0;color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}.card,.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:18px}.card span{color:var(--muted);font-size:13px}.card strong{display:block;font-size:25px;margin-top:7px}.panel{margin-bottom:18px}.panel h3{margin:0 0 14px;font-size:17px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:600px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-weight:650}td .smallbtn{padding:6px 9px;font-size:12px;margin:2px}.toolbar{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:13px}.toolbar input{max-width:280px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.formgrid .wide{grid-column:1/-1}.empty{padding:24px;text-align:center;color:var(--muted)}.pill{display:inline-block;border-radius:30px;padding:4px 9px;background:#f3ead8;color:#745a2c;font-size:11px}.hidden{display:none!important}.notice{background:#fbf6e9;border:1px solid #ead9b5;border-radius:10px;padding:12px 14px;color:#725b2e;font-size:13px;margin-bottom:18px}.error{color:#a33b36;font-size:13px;min-height:18px;margin-top:8px}@media(max-width:900px){.sidebar{width:190px}main{margin-left:190px;padding:20px}.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:650px){.sidebar{position:static;width:auto;height:auto;padding:10px}.brand{padding:0 5px 10px}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px}.side-bottom{display:none}main{margin:0;padding:15px}.top{align-items:flex-start;flex-direction:column}.cards{gap:9px}.card{padding:13px}.card strong{font-size:21px}.grid2,.formgrid{grid-template-columns:1fr}.formgrid .wide{grid-column:auto}}
@@ -285,9 +285,9 @@
 </form>
 <div class="hint">Acesso restrito. Use o e-mail e a senha cadastrados no Supabase.</div>
 </section></div>
-<div id="passwordResetView" class="login-wrap hidden"><section class="login">
-  <img class="brand-logo" src="logo.png" alt="Logo Dra. Ana Paula Dourado" onerror="this.style.display='none'">
-  <h1>Definir nova senha</h1><div class="gold">FISIOTERAPIA</div>
+<div id="passwordResetView" class="login-wrap hidden"><section class="login login-brand-vgb">
+  <img class="brand-logo" id="passwordResetBrandLogo" alt="Logo VGB Sistema de Gestão de Atendimentos">
+  <h1>VGB</h1><div class="gold">SISTEMA DE GESTÃO DE ATENDIMENTOS</div>
   <p class="muted">Digite e confirme sua nova senha de acesso.</p>
   <form id="passwordResetForm">
     <div class="field"><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Mínimo de 8 caracteres"></div>
@@ -385,6 +385,9 @@
 const SUPABASE_URL = 'https://piyhrwrbdpmtluqfcrtu.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5TB6I5sJgjktuMyts_p1-A_8Orr_YZK';
 const $=id=>document.getElementById(id), money=v=>(Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const loginBrandLogo=document.querySelector('#loginView .brand-logo');
+const resetBrandLogo=document.getElementById('passwordResetBrandLogo');
+if(loginBrandLogo&&resetBrandLogo)resetBrandLogo.src=loginBrandLogo.src;
 let sb=null, user=null, financeChartInstance=null;
 let data={patients:[],sessions:[],payments:[],recoveries:[],cycles:[]};function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function showPage(p){
@@ -866,7 +869,7 @@ async function loadAdminAccess(){
  const body=$('adminAccessRows');body.innerHTML='<tr><td colspan="6">Carregando...</td></tr>';
  const {data,error}=await sb.from('professional_access').select('user_id,email,display_name,crefito,role,status,created_at').order('created_at',{ascending:false});
  if(error){msg('adminAccessMessage',error.message);return;}
- body.innerHTML=data.map(a=>`<tr><td>${esc(a.display_name||'—')}</td><td>${esc(a.email)}</td><td>${esc(a.crefito||'—')}</td><td><span class="pill">${esc(a.status)}</span></td><td>${new Date(a.created_at).toLocaleDateString('pt-BR')}</td><td>${a.role==='admin'?'Administrador':a.status==='approved'?`<button class="smallbtn danger" onclick="setProfessionalStatus('${a.user_id}','blocked')">Bloquear</button>`:a.status==='pending'?`<button class="smallbtn" onclick="setProfessionalStatus('${a.user_id}','approved')">Aprovar</button><button class="smallbtn danger" onclick="setProfessionalStatus('${a.user_id}','blocked')">Recusar</button>`:`<button class="smallbtn" onclick="setProfessionalStatus('${a.user_id}','approved')">Desbloquear</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Nenhum profissional cadastrado.</td></tr>';
+ body.innerHTML=data.map(a=>`<tr><td>${esc(a.display_name||'—')}</td><td>${esc(a.email)}</td><td>${esc(a.crefito||'—')}</td><td><span class="pill">${esc(a.status)}</span></td><td>${new Date(a.created_at).toLocaleDateString('pt-BR')}</td><td>${a.role==='admin'?'Administrador':`${a.status==='approved'?`<button class=\"smallbtn danger\" onclick=\"setProfessionalStatus('${a.user_id}','blocked')\">Bloquear</button>`:a.status==='pending'?`<button class=\"smallbtn\" onclick=\"setProfessionalStatus('${a.user_id}','approved')\">Aprovar</button><button class=\"smallbtn danger\" onclick=\"setProfessionalStatus('${a.user_id}','blocked')\">Recusar</button>`:`<button class=\"smallbtn\" onclick=\"setProfessionalStatus('${a.user_id}','approved')\">Desbloquear</button>`}<button class=\"smallbtn danger\" onclick=\"deleteProfessional('${a.user_id}',${JSON.stringify(a.email)})\">Excluir cadastro</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Nenhum profissional cadastrado.</td></tr>';
 }
 async function setProfessionalStatus(id,status){
  if(currentAccess?.role!=='admin'||id===user.id)return;
@@ -875,6 +878,17 @@ async function setProfessionalStatus(id,status){
  const {error}=await sb.from('professional_access').update({status,approved_at:status==='approved'?new Date().toISOString():null}).eq('user_id',id);
  if(error){msg('adminAccessMessage',error.message);return;}
  msg('adminAccessMessage','Acesso atualizado com sucesso.');await loadAdminAccess();
+}
+async function deleteProfessional(id,email){
+ if(currentAccess?.role!=='admin'||!user||id===user.id)return;
+ const confirmed=confirm('Excluir definitivamente o cadastro de '+email+'?\n\nA conta de autenticação será removida. Para evitar perda ou abandono de dados, a exclusão será bloqueada se esse profissional ainda tiver pacientes, sessões, pagamentos, Recovery ou ciclos de cobrança.');
+ if(!confirmed)return;
+ msg('adminAccessMessage','Verificando dados e excluindo cadastro...');
+ const {data,error}=await sb.functions.invoke('delete-professional',{body:{user_id:id}});
+ if(error){let detail=error.message||'Falha ao excluir o cadastro.';try{const payload=error.context?await error.context.json():null;if(payload?.error)detail=payload.error;}catch(_){}msg('adminAccessMessage',detail);return;}
+ if(data?.error){msg('adminAccessMessage',data.error);return;}
+ msg('adminAccessMessage','Cadastro excluído com sucesso.');
+ await loadAdminAccess();
 }
 $('statusLogout').onclick=async()=>{await sb.auth.signOut();$('accessStatusView').classList.add('hidden');$('loginView').classList.remove('hidden');$('loginView').style.display='grid';};
 
