@@ -378,7 +378,7 @@
 <div class="wide actions"><button type="submit">Salvar meu perfil</button></div>
 </form><div id="profileMessage" class="error" aria-live="polite"></div></div>
 </section>
-<section id="adminPage" class="hidden"><div class="panel"><h3>Solicitações de acesso</h3><p class="muted">Aprove, bloqueie ou reative o acesso dos fisioterapeutas.</p><div id="adminAccessMessage" class="error" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>CREFITO</th><th>Status</th><th>Cadastro</th><th>Ações</th></tr></thead><tbody id="adminAccessRows"></tbody></table></div></div></section>
+<section id="adminPage" class="hidden"><div class="panel"><h3>Solicitações de acesso</h3><p class="muted">Aprove, bloqueie ou reative o acesso dos fisioterapeutas.</p><div id="adminAccessMessage" class="error" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>CREFITO</th><th>Status</th><th>Cadastro</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="adminAccessRows"></tbody></table></div></div></section>
 </main></div>
 <script>
 // CONFIGURAÇÃO: substitua apenas os dois valores abaixo pelos dados do seu projeto Supabase.
@@ -830,6 +830,9 @@ async function startApp(){
    $('accessStatusText').textContent=access?.status==='blocked'?'Seu acesso está bloqueado. Entre em contato com o administrador.':'Seu cadastro foi recebido. Aguarde a aprovação do administrador para acessar o sistema.';
    await sb.auth.signOut();return;
   }
+  // Registra o último acesso sem impedir o login caso a coluna ainda não tenha sido criada.
+  const {error:lastAccessError}=await sb.from('professional_access').update({last_access_at:new Date().toISOString()}).eq('user_id',user.id);
+  if(lastAccessError)console.warn('Não foi possível registrar o último acesso:',lastAccessError.message);
   $('accessStatusView').classList.add('hidden');$('loginView').classList.add('hidden');
   const isAdmin=access.role==='admin';
   $('app').classList.toggle('admin-mode',isAdmin);
@@ -866,10 +869,10 @@ async function startApp(){
 }
 async function loadAdminAccess(){
  if(currentAccess?.role!=='admin')return;
- const body=$('adminAccessRows');body.innerHTML='<tr><td colspan="6">Carregando...</td></tr>';
- const {data,error}=await sb.from('professional_access').select('user_id,email,display_name,crefito,role,status,created_at').order('created_at',{ascending:false});
+ const body=$('adminAccessRows');body.innerHTML='<tr><td colspan="7">Carregando...</td></tr>';
+ const {data,error}=await sb.from('professional_access').select('user_id,email,display_name,crefito,role,status,created_at,last_access_at').order('created_at',{ascending:false});
  if(error){msg('adminAccessMessage',error.message);return;}
- body.innerHTML=data.map(a=>`<tr><td>${esc(a.display_name||'—')}</td><td>${esc(a.email)}</td><td>${esc(a.crefito||'—')}</td><td><span class="pill">${esc(a.status)}</span></td><td>${new Date(a.created_at).toLocaleDateString('pt-BR')}</td><td>${a.role==='admin'?'Administrador':`${a.status==='approved'?`<button class=\"smallbtn danger\" onclick=\"setProfessionalStatus('${a.user_id}','blocked')\">Bloquear</button>`:a.status==='pending'?`<button class=\"smallbtn\" onclick=\"setProfessionalStatus('${a.user_id}','approved')\">Aprovar</button><button class=\"smallbtn danger\" onclick=\"setProfessionalStatus('${a.user_id}','blocked')\">Recusar</button>`:`<button class=\"smallbtn\" onclick=\"setProfessionalStatus('${a.user_id}','approved')\">Desbloquear</button>`}<button class=\"smallbtn danger\" onclick=\"deleteProfessional('${a.user_id}')\">Excluir cadastro</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Nenhum profissional cadastrado.</td></tr>';
+ body.innerHTML=data.map(a=>`<tr><td>${esc(a.display_name||'—')}</td><td>${esc(a.email)}</td><td>${esc(a.crefito||'—')}</td><td><span class="pill">${esc(a.status)}</span></td><td>${new Date(a.created_at).toLocaleDateString('pt-BR')}</td><td>${a.last_access_at?new Date(a.last_access_at).toLocaleString('pt-BR'):'Nunca acessou'}</td><td>${a.role==='admin'?'Administrador':`${a.status==='approved'?`<button class=\"smallbtn danger\" onclick=\"setProfessionalStatus('${a.user_id}','blocked')\">Bloquear</button>`:a.status==='pending'?`<button class=\"smallbtn\" onclick=\"setProfessionalStatus('${a.user_id}','approved')\">Aprovar</button><button class=\"smallbtn danger\" onclick=\"setProfessionalStatus('${a.user_id}','blocked')\">Recusar</button>`:`<button class=\"smallbtn\" onclick=\"setProfessionalStatus('${a.user_id}','approved')\">Desbloquear</button>`}<button class=\"smallbtn danger\" onclick=\"deleteProfessional('${a.user_id}')\">Excluir cadastro</button>`}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Nenhum profissional cadastrado.</td></tr>';
 }
 async function setProfessionalStatus(id,status){
  if(currentAccess?.role!=='admin'||id===user.id)return;
