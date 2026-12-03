@@ -816,7 +816,7 @@ function applyProfessionalBrand(){
  if(currentAccess?.role==='admin')return;
  const prof=professionalProfile||{};
  name.textContent=prof.display_name||'Fisioterapeuta';
- sub.textContent=prof.clinic_name||'FISIOTERAPIA';
+ sub.textContent=prof.clinic_name||'';
  if(prof.logo_path){const {data}=sb.storage.from('professional-logos').getPublicUrl(prof.logo_path);img.src=data.publicUrl;img.style.visibility='visible';}
  else{img.removeAttribute('src');img.style.visibility='hidden';}
  img.alt='Logo de '+(prof.display_name||'profissional');
