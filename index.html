@@ -847,7 +847,13 @@ $('professionalProfileForm').onsubmit=async e=>{
  if(profileLogoPending){
   const ext=profileLogoPending.type==='image/png'?'png':profileLogoPending.type==='image/webp'?'webp':'jpg';
   const path=`${user.id}/logo.${ext}`;
-  const {error:uploadError}=await sb.storage.from('professional-logos').upload(path,profileLogoPending,{upsert:true,contentType:profileLogoPending.type});
+  let logoBytes;
+  try{
+   if(!profileLogoPending||!profileLogoPending.size){msg('profileMessage','Não foi possível ler a imagem. Escolha a logo novamente no celular.');return;}
+   logoBytes=new Uint8Array(await profileLogoPending.arrayBuffer());
+   if(!logoBytes.length){msg('profileMessage','A imagem selecionada está vazia. Escolha outra logo.');return;}
+  }catch(readError){msg('profileMessage','Não foi possível ler a imagem selecionada: '+(readError.message||readError));return;}
+  const {error:uploadError}=await sb.storage.from('professional-logos').upload(path,logoBytes,{upsert:true,contentType:profileLogoPending.type||'image/jpeg',cacheControl:'3600'});
   if(uploadError){msg('profileMessage','Não foi possível enviar a logo: '+uploadError.message);return;}
   logo_path=path;
  }
