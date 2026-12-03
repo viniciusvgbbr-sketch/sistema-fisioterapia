@@ -20,10 +20,10 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Método não permitido." }, 405);
 
   try {
-    const { username, password } = await req.json();
+    const { username, password, checkOnly } = await req.json();
     const normalized = String(username || "").trim().toLowerCase();
 
-    if (!/^[a-z0-9._]{3,24}$/.test(normalized) || typeof password !== "string" || !password) {
+    if (!/^[a-z0-9._]{3,24}$/.test(normalized) || (!checkOnly && (typeof password !== "string" || !password))) {
       return json({ error: "Usuário ou senha inválidos." }, 400);
     }
 
@@ -54,6 +54,7 @@ Deno.serve(async (req) => {
       page++;
     }
 
+    if (checkOnly) return json({ available: !email });
     if (!email) return json({ error: "Usuário ou senha inválidos." }, 401);
 
     const client = createClient(supabaseUrl, anonKey, {
