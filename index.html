@@ -986,17 +986,18 @@ $('loginForm').onsubmit=async e=>{
  e.preventDefault();
  msg('loginError','');
  if(!sb){msg('loginError','Configure o Supabase antes de entrar.');return;}
- const identificador=$('email').value.trim().toLowerCase();
- let email=identificador==='dranapaula'?'vinicius.gb.br@gmail.com':identificador;
+ const identificador=$('email').value.trim().toLowerCase(),password=$('password').value;
  if(!identificador.includes('@')&&identificador!=='dranapaula'){
   if(!/^[a-z0-9._]{3,24}$/.test(identificador)){msg('loginError','Digite um usuário válido ou seu e-mail.');return;}
-  const {data:loginEmail,error:lookupError}=await sb.rpc('get_login_email_by_username',{p_username:identificador});
-  if(lookupError){msg('loginError','Não foi possível localizar o usuário. Tente entrar com seu e-mail.');return;}
-  if(!loginEmail){msg('loginError','Usuário não encontrado. Confira o nome ou entre com seu e-mail.');return;}
-  email=loginEmail;
+  const {data,error}=await sb.functions.invoke('login-by-username',{body:{username:identificador,password}});
+  if(error||!data?.access_token||!data?.refresh_token){msg('loginError',data?.error||'Usuário ou senha inválidos.');return;}
+  const {error:sessionError}=await sb.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});
+  if(sessionError){msg('loginError','Não foi possível iniciar a sessão: '+sessionError.message);return;}
+ }else{
+  const email=identificador==='dranapaula'?'vinicius.gb.br@gmail.com':identificador;
+  const {error}=await sb.auth.signInWithPassword({email,password});
+  if(error){msg('loginError','Não foi possível entrar: '+error.message);return;}
  }
- const {error}=await sb.auth.signInWithPassword({email,password:$('password').value});
- if(error){msg('loginError','Não foi possível entrar: '+error.message);return;}
  await startApp();
 };
 $('showRegister').onclick=()=>{$('registerForm').classList.remove('hidden');$('forgotPasswordForm').classList.add('hidden');$('registerMessage').textContent='';};
