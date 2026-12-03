@@ -298,7 +298,7 @@
 </section></div>
 <div id="accessStatusView" class="login-wrap hidden"><section class="status-card"><h2 id="accessStatusTitle">Cadastro aguardando aprovação</h2><p id="accessStatusText">Seu cadastro foi recebido. Aguarde a liberação do administrador.</p><button type="button" id="statusLogout" class="full">Voltar ao login</button></section></div>
 <div id="app" class="app"><aside class="sidebar"><div class="brand"><img alt="Logo profissional" style="visibility:hidden"><div><strong>Fisioterapeuta</strong><small></small></div></div>
-<nav class="nav"><button data-page="dashboard" class="active">▦ &nbsp; Visão geral</button><button data-page="patients">♙ &nbsp; Pacientes</button><button data-page="sessions">▣ &nbsp; Sessões</button><button data-page="finance">R$ &nbsp; Financeiro</button><button data-page="recovery">⚡ &nbsp; Recovery</button><button data-page="agenda">▦ &nbsp; Agenda</button><button data-page="library">▤ &nbsp; Biblioteca de exercícios</button><button data-page="profile" id="profileNav">♙ &nbsp; Meu perfil</button><button data-page="admin" id="adminNav" class="admin-nav">♙ &nbsp; Administração</button><button data-page="support" id="supportNav">♧ &nbsp; Suporte <span id="supportBadge" style="display:none;background:#dc2626;color:#fff;border-radius:999px;min-width:19px;height:19px;padding:0 5px;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-left:6px;vertical-align:middle">0</span></button></nav><div class="side-bottom">CREFITO: 450197-F<br><br><button class="secondary full" id="logout">Sair do sistema</button></div></aside>
+<nav class="nav"><button data-page="dashboard" class="active">▦ &nbsp; Visão geral</button><button data-page="patients">♙ &nbsp; Pacientes</button><button data-page="sessions">▣ &nbsp; Sessões</button><button data-page="finance">R$ &nbsp; Financeiro</button><button data-page="expenses">▤ &nbsp; Despesas</button><button data-page="recovery">⚡ &nbsp; Recovery</button><button data-page="agenda">▦ &nbsp; Agenda</button><button data-page="library">▤ &nbsp; Biblioteca de exercícios</button><button data-page="profile" id="profileNav">♙ &nbsp; Meu perfil</button><button data-page="admin" id="adminNav" class="admin-nav">♙ &nbsp; Administração</button><button data-page="support" id="supportNav">♧ &nbsp; Suporte <span id="supportBadge" style="display:none;background:#dc2626;color:#fff;border-radius:999px;min-width:19px;height:19px;padding:0 5px;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-left:6px;vertical-align:middle">0</span></button></nav><div class="side-bottom">CREFITO: 450197-F<br><br><button class="secondary full" id="logout">Sair do sistema</button></div></aside>
 <main><header class="top" id="dashboardHeader"><div><h2 id="pageTitle">Visão geral</h2><p>Organize seus atendimentos em um só lugar.</p></div><div class="actions"><button class="secondary" id="exportBtn">Exportar backup</button><button id="quickAdd">+ Novo paciente</button></div></header>
 <div class="notice" id="dashboardNotice">Dados armazenados na nuvem Supabase. O acesso é protegido por autenticação e pelas políticas de segurança do banco.</div>
 <section id="dashboardPage"><div class="cards"><div class="card"><span>Pacientes cadastrados</span><strong id="kPatients">0</strong></div><div class="card"><span>Total de sessões contratadas</span><strong id="kTotalSessions">0</strong></div>
@@ -336,6 +336,9 @@
 </div>
 <div class="table-wrap"><table><thead><tr><th>Data</th><th>Paciente</th><th>Descrição</th><th>Forma</th><th>Status</th><th>Valor</th><th>Recibo</th></tr></thead><tbody id="payRows"></tbody></table></div></div></section>
 <section id="recoveryPage" class="hidden">
+<section id="expensesPage" class="hidden">
+<div class="panel"><h3>Registrar despesa</h3><form id="expenseForm" class="formgrid"><input type="hidden" id="expenseId"><div><label>Data *</label><input id="expenseDate" type="date" required></div><div><label>Categoria *</label><select id="expenseCategory" required><option value="">Selecione</option><option>Aluguel e condomínio</option><option>Água e luz</option><option>Internet e telefone</option><option>Materiais e equipamentos</option><option>Transporte e combustível</option><option>Salários e serviços</option><option>Impostos e taxas</option><option>Marketing e divulgação</option><option>Outras despesas</option></select></div><div><label>Descrição *</label><input id="expenseDescription" required maxlength="180" placeholder="Ex.: aluguel da sala"></div><div><label>Valor (R$) *</label><input id="expenseAmount" type="number" min="0.01" step="0.01" required></div><div><label>Forma de pagamento</label><select id="expenseMethod"><option value="">Não informado</option><option>PIX</option><option>Dinheiro</option><option>Cartão de débito</option><option>Cartão de crédito</option><option>Transferência</option><option>Boleto</option><option>Outro</option></select></div><div class="wide"><button id="expenseSubmit">Salvar despesa</button> <button type="button" class="secondary hidden" id="expenseCancel">Cancelar edição</button></div></form><div id="expenseError" class="error"></div></div>
+<div class="panel"><h3>Resumo das despesas</h3><div style="margin:12px 0"><label for="expenseMonth">Consultar mês:</label><input id="expenseMonth" type="month"></div><div class="cards finance-cards" style="margin:20px 0"><div class="card"><span>Total gasto no mês</span><strong id="expenseTotal">R$ 0,00</strong></div><div class="card"><span>Quantidade de despesas</span><strong id="expenseCount">0</strong></div></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Categoria</th><th>Descrição</th><th>Forma</th><th>Valor</th><th>Ações</th></tr></thead><tbody id="expenseRows"></tbody></table></div><p class="muted" style="margin-top:12px">Este controle é independente do Financeiro e não altera pagamentos ou recebimentos de pacientes.</p></div></section>
 <div class="panel">
 <h3>Registrar atendimento Recovery</h3>
 <form id="recoveryForm" class="formgrid">
@@ -389,20 +392,21 @@ const loginBrandLogo=document.querySelector('#loginView .brand-logo');
 const resetBrandLogo=document.getElementById('passwordResetBrandLogo');
 if(loginBrandLogo&&resetBrandLogo)resetBrandLogo.src=loginBrandLogo.src;
 let sb=null, user=null, financeChartInstance=null;
-let data={patients:[],sessions:[],payments:[],recoveries:[],cycles:[]};function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let data={patients:[],sessions:[],payments:[],recoveries:[],expenses:[],cycles:[]};function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function showPage(p){
   if(currentAccess?.role==='admin' && !['admin','support'].includes(p)) p='admin';
   if(currentAccess?.role!=='admin' && p==='admin') p='dashboard';
-  ['dashboard','patients','sessions','finance','recovery','agenda','library','profile','admin','support'].forEach(x=>{
+  ['dashboard','patients','sessions','finance','expenses','recovery','agenda','library','profile','admin','support'].forEach(x=>{
     $(x+'Page').classList.toggle('hidden',x!==p);
   });
   document.querySelectorAll('.nav button').forEach(b=>{
     b.classList.toggle('active',b.dataset.page===p);
   });
-  $('pageTitle').textContent=({dashboard:'Visão geral',patients:'Pacientes',sessions:'Sessões',finance:'Financeiro',recovery:'Recovery',agenda:'Agenda',library:'Biblioteca de exercícios',profile:'Meu perfil',admin:'Administração',support:'Suporte'})[p];
+  $('pageTitle').textContent=({dashboard:'Visão geral',patients:'Pacientes',sessions:'Sessões',finance:'Financeiro',expenses:'Despesas',recovery:'Recovery',agenda:'Agenda',library:'Biblioteca de exercícios',profile:'Meu perfil',admin:'Administração',support:'Suporte'})[p];
   $('dashboardHeader').classList.toggle('hidden',p!=='dashboard'||currentAccess?.role==='admin');
   $('dashboardNotice').classList.toggle('hidden',p!=='dashboard'||currentAccess?.role==='admin');
   if(p==='support')loadSupport();
+  if(p==='expenses')renderExpenses();
   if(p==='admin'){loadAdminAccess();loadAdminAccessHistory();}
   if(p==='profile')loadProfessionalProfileForm();
 }
@@ -462,11 +466,12 @@ function sessionBelongsToCurrentPackage(patient, session){
 function msg(id,e){$(id).textContent=e?.message||String(e||'');}
 
 async function loadData(){
- const [p,s,m,r,c]=await Promise.all([
+ const [p,s,m,r,e,c]=await Promise.all([
   sb.from('patients').select('*').order('created_at',{ascending:false}),
   sb.from('sessions').select('*').order('scheduled_at',{ascending:false}),
   sb.from('payments').select('*').order('payment_date',{ascending:false}),
   sb.from('recoveries').select('*').order('recovery_date',{ascending:false}),
+  sb.from('professional_expenses').select('*').order('expense_date',{ascending:false}),
   sb.from('patient_billing_cycles').select('*').order('start_date',{ascending:false})
  ]);
 
@@ -474,6 +479,7 @@ async function loadData(){
  if(s.error)throw s.error;
  if(m.error)throw m.error;
  if(r.error)throw r.error;
+ if(e.error)throw e.error;
  if(c.error)throw c.error;
 
  data.patients=p.data.map(x=>({
@@ -518,6 +524,8 @@ async function loadData(){
   status:x.status,
   desc:x.description||''
  }));
+
+ data.expenses=e.data.map(x=>({id:x.id,date:x.expense_date,category:x.category,description:x.description,amount:Number(x.amount)||0,method:x.payment_method||''}));
 
  data.cycles=c.data.map(x=>({
   id:x.id,
@@ -656,6 +664,17 @@ async function loadData(){
  });
 }
 
+function renderExpenses(){
+ const month=$('expenseMonth')?.value||new Date().toISOString().slice(0,7);
+ const rows=data.expenses.filter(x=>String(x.date||'').startsWith(month)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ $('expenseTotal').textContent=money(rows.reduce((t,x)=>t+x.amount,0));
+ $('expenseCount').textContent=String(rows.length);
+ $('expenseRows').innerHTML=rows.length?rows.map(x=>`<tr><td>${new Date(x.date+'T12:00:00').toLocaleDateString('pt-BR')}</td><td>${esc(x.category)}</td><td>${esc(x.description)}</td><td>${esc(x.method||'—')}</td><td>${money(x.amount)}</td><td><button type="button" class="secondary" onclick="editExpense('${x.id}')">Editar</button> <button type="button" class="danger" onclick="deleteExpense('${x.id}')">Excluir</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">Nenhuma despesa neste mês.</td></tr>';
+}
+function resetExpenseForm(){ $('expenseForm').reset();$('expenseId').value='';$('expenseDate').value=new Date().toISOString().slice(0,10);$('expenseSubmit').textContent='Salvar despesa';$('expenseCancel').classList.add('hidden');msg('expenseError',''); }
+function editExpense(id){const x=data.expenses.find(v=>v.id===id);if(!x)return;$('expenseId').value=x.id;$('expenseDate').value=x.date;$('expenseCategory').value=x.category;$('expenseDescription').value=x.description;$('expenseAmount').value=x.amount;$('expenseMethod').value=x.method;$('expenseSubmit').textContent='Salvar alterações';$('expenseCancel').classList.remove('hidden');msg('expenseError','');$('expenseForm').scrollIntoView({behavior:'smooth',block:'start'});}
+async function deleteExpense(id){if(!confirm('Excluir esta despesa?'))return;const {error}=await sb.from('professional_expenses').delete().eq('id',id);if(error){alert('Não foi possível excluir: '+error.message);return;}await loadData();}
+$('expenseMonth').value=new Date().toISOString().slice(0,7);$('expenseMonth').onchange=renderExpenses;$('expenseCancel').onclick=resetExpenseForm;$('expenseForm').onsubmit=async ev=>{ev.preventDefault();msg('expenseError','');const id=$('expenseId').value;const row={owner_id:user.id,expense_date:$('expenseDate').value,category:$('expenseCategory').value,description:$('expenseDescription').value.trim(),amount:Number($('expenseAmount').value),payment_method:$('expenseMethod').value||null};const q=id?sb.from('professional_expenses').update(row).eq('id',id):sb.from('professional_expenses').insert(row);const {error}=await q;if(error){msg('expenseError',error.message);return;}resetExpenseForm();await loadData();};
 function aplicarAjustesMensais(p, devido){
  if(p.model!=='Mensal')return devido;
 
@@ -1141,7 +1160,7 @@ $('recoveryForm').onsubmit=async e=>{
  await loadData();
 };async function delItem(type,id){
  if(!confirm('Excluir este registro?'))return;
- const table=type==='sessions'?'sessions':type==='recoveries'?'recoveries':'payments';
+ const table=type==='sessions'?'sessions':type==='recoveries'?'recoveries':type==='expenses'?'professional_expenses':'payments';
  const {error}=await sb.from(table).delete().eq('id',id);
  if(error){
   alert('Não foi possível excluir: '+error.message);
