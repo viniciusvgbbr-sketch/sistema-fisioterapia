@@ -254,7 +254,7 @@
 <form id="loginForm">
 <div class="field">
 <label>Usuário</label>
-<input id="email" type="text" autocomplete="username" required placeholder="Digite seu usuário">
+<input id="email" type="text" autocomplete="username" required placeholder="Digite seu usuário ou e-mail">
 </div>
 <div class="field">
 <label>Senha</label>
@@ -275,6 +275,7 @@
   <h3 style="margin-top:0">Cadastro de fisioterapeuta</h3>
   <div class="field"><label for="registerName">Nome completo</label><input id="registerName" required autocomplete="name"></div>
   <div class="field"><label for="registerEmail">E-mail</label><input id="registerEmail" type="email" required autocomplete="email"></div>
+  <div class="field"><label for="registerUsername">Nome de usuário</label><input id="registerUsername" required minlength="3" maxlength="24" pattern="[a-zA-Z0-9._]{3,24}" autocomplete="username" placeholder="Ex.: ana.paula"><small class="hint">3 a 24 caracteres: letras, números, ponto ou underline. Sem espaços.</small></div>
   <div class="field"><label for="registerCrefito">CREFITO</label><input id="registerCrefito" required placeholder="Ex.: 123456-F"></div>
   <div class="field"><label for="registerPassword">Senha (mínimo 8 caracteres)</label><input id="registerPassword" type="password" minlength="8" required autocomplete="new-password"></div>
   <div class="field"><label for="registerPasswordConfirm">Confirmar senha</label><input id="registerPasswordConfirm" type="password" minlength="8" required autocomplete="new-password"></div>
@@ -283,7 +284,7 @@
   <div id="registerMessage" class="error" aria-live="polite"></div>
   <p class="hint">Após confirmar seu e-mail, o cadastro ficará aguardando aprovação do administrador.</p>
 </form>
-<div class="hint">Acesso restrito. Use o e-mail e a senha cadastrados no Supabase.</div>
+<div class="hint">Acesso restrito. Use seu nome de usuário ou e-mail, junto com sua senha.</div>
 </section></div>
 <div id="passwordResetView" class="login-wrap hidden"><section class="login login-brand-vgb">
   <img class="brand-logo" id="passwordResetBrandLogo" alt="Logo VGB Sistema de Gestão de Atendimentos">
@@ -985,8 +986,15 @@ $('loginForm').onsubmit=async e=>{
  e.preventDefault();
  msg('loginError','');
  if(!sb){msg('loginError','Configure o Supabase antes de entrar.');return;}
- const usuario=$('email').value.trim().toLowerCase();
- const email=usuario==='dranapaula'?'vinicius.gb.br@gmail.com':usuario;
+ const identificador=$('email').value.trim().toLowerCase();
+ let email=identificador==='dranapaula'?'vinicius.gb.br@gmail.com':identificador;
+ if(!identificador.includes('@')&&identificador!=='dranapaula'){
+  if(!/^[a-z0-9._]{3,24}$/.test(identificador)){msg('loginError','Digite um usuário válido ou seu e-mail.');return;}
+  const {data:loginEmail,error:lookupError}=await sb.rpc('get_login_email_by_username',{p_username:identificador});
+  if(lookupError){msg('loginError','Não foi possível localizar o usuário. Tente entrar com seu e-mail.');return;}
+  if(!loginEmail){msg('loginError','Usuário não encontrado. Confira o nome ou entre com seu e-mail.');return;}
+  email=loginEmail;
+ }
  const {error}=await sb.auth.signInWithPassword({email,password:$('password').value});
  if(error){msg('loginError','Não foi possível entrar: '+error.message);return;}
  await startApp();
@@ -995,10 +1003,14 @@ $('showRegister').onclick=()=>{$('registerForm').classList.remove('hidden');$('f
 $('cancelRegister').onclick=()=>{$('registerForm').classList.add('hidden');$('registerForm').reset();$('registerMessage').textContent='';};
 $('registerForm').onsubmit=async e=>{
  e.preventDefault();const message=$('registerMessage');message.classList.remove('success');message.textContent='';
- const name=$('registerName').value.trim(),email=$('registerEmail').value.trim().toLowerCase(),crefito=$('registerCrefito').value.trim(),password=$('registerPassword').value;
+ const name=$('registerName').value.trim(),email=$('registerEmail').value.trim().toLowerCase(),username=$('registerUsername').value.trim().toLowerCase(),crefito=$('registerCrefito').value.trim(),password=$('registerPassword').value;
+ if(!/^[a-z0-9._]{3,24}$/.test(username)){message.textContent='O usuário deve ter de 3 a 24 caracteres, usando apenas letras sem acento, números, ponto ou underline.';return;}
  if(password!==$('registerPasswordConfirm').value){message.textContent='As senhas não conferem.';return;}
  if(password.length<8){message.textContent='A senha precisa ter pelo menos 8 caracteres.';return;}
- const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:name,crefito},emailRedirectTo:window.location.origin+window.location.pathname}});
+ const {data:existingUsername,error:lookupError}=await sb.rpc('get_login_email_by_username',{p_username:username});
+ if(lookupError){message.textContent='Não foi possível verificar o usuário. Tente novamente.';return;}
+ if(existingUsername){message.textContent='Esse nome de usuário já está em uso. Escolha outro.';return;}
+ const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:name,crefito,username},emailRedirectTo:window.location.origin+window.location.pathname}});
  if(error){message.textContent='Não foi possível criar o cadastro: '+error.message;return;}
  message.classList.add('success');message.textContent=data.session?'Cadastro criado. Confirme seu e-mail e aguarde a aprovação do administrador.':'Cadastro recebido! Confirme o e-mail enviado pelo Supabase. Depois, aguarde a aprovação do administrador.';
  e.target.reset();
