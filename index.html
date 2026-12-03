@@ -232,8 +232,8 @@
 .admin-mode .brand small{color:var(--gold);font-size:11px;letter-spacing:2px}
 @media(max-width:650px){.admin-mode .brand{flex-direction:row;align-items:center;padding:0 4px 12px}.admin-mode .brand img{width:116px;max-width:116px;max-height:76px}.admin-mode .brand strong{font-size:19px}}
 /* Interface exclusiva do administrador: somente Administração e Sair. */
-.admin-mode .nav button:not(#adminNav){display:none!important}
-.admin-mode #adminNav{display:block!important}
+.admin-mode .nav button:not(#adminNav):not(#supportNav){display:none!important}
+.admin-mode #adminNav,.admin-mode #supportNav{display:block!important}
 .admin-mode .side-bottom{font-size:0;padding-top:12px}
 .admin-mode .side-bottom #logout{font-size:14px}
 .admin-mode #dashboardHeader{display:none!important}
