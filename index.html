@@ -1008,9 +1008,9 @@ $('registerForm').onsubmit=async e=>{
  if(!/^[a-z0-9._]{3,24}$/.test(username)){message.textContent='O usuário deve ter de 3 a 24 caracteres, usando apenas letras sem acento, números, ponto ou underline.';return;}
  if(password!==$('registerPasswordConfirm').value){message.textContent='As senhas não conferem.';return;}
  if(password.length<8){message.textContent='A senha precisa ter pelo menos 8 caracteres.';return;}
- const {data:existingUsername,error:lookupError}=await sb.rpc('get_login_email_by_username',{p_username:username});
- if(lookupError){message.textContent='Não foi possível verificar o usuário. Tente novamente.';return;}
- if(existingUsername){message.textContent='Esse nome de usuário já está em uso. Escolha outro.';return;}
+ const {data:usernameCheck,error:lookupError}=await sb.functions.invoke('login-by-username',{body:{username,checkOnly:true}});
+ if(lookupError||!usernameCheck){message.textContent='Não foi possível verificar o usuário. Tente novamente.';return;}
+ if(!usernameCheck.available){message.textContent='Esse nome de usuário já está em uso. Escolha outro.';return;}
  const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:name,crefito,username},emailRedirectTo:window.location.origin+window.location.pathname}});
  if(error){message.textContent='Não foi possível criar o cadastro: '+error.message;return;}
  message.classList.add('success');message.textContent=data.session?'Cadastro criado. Confirme seu e-mail e aguarde a aprovação do administrador.':'Cadastro recebido! Confirme o e-mail enviado pelo Supabase. Depois, aguarde a aprovação do administrador.';
