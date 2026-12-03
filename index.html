@@ -378,7 +378,7 @@
 <div class="wide actions"><button type="submit">Salvar meu perfil</button></div>
 </form><div id="profileMessage" class="error" aria-live="polite"></div></div>
 </section>
-<section id="adminPage" class="hidden"><div class="panel"><h3>Solicitações de acesso</h3><p class="muted">Aprove, bloqueie ou reative o acesso dos fisioterapeutas.</p><div id="adminAccessMessage" class="error" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>CREFITO</th><th>Status</th><th>Cadastro</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="adminAccessRows"></tbody></table></div></div></section>
+<section id="adminPage" class="hidden"><div class="panel"><h3>Solicitações de acesso</h3><p class="muted">Aprove, bloqueie ou reative o acesso dos fisioterapeutas.</p><div id="adminAccessMessage" class="error" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>CREFITO</th><th>Status</th><th>Cadastro</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="adminAccessRows"></tbody></table></div></div><div class="panel" style="margin-top:20px"><h3>Histórico de acessos</h3><p class="muted">Últimas 100 entradas no sistema, da mais recente para a mais antiga.</p><div class="table-wrap"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>Data e horário do acesso</th></tr></thead><tbody id="adminAccessHistoryRows"><tr><td colspan="3">Carregando histórico...</td></tr></tbody></table></div></div></section>
 </main></div>
 <script>
 // CONFIGURAÇÃO: substitua apenas os dois valores abaixo pelos dados do seu projeto Supabase.
@@ -402,7 +402,7 @@ function showPage(p){
   $('pageTitle').textContent=({dashboard:'Visão geral',patients:'Pacientes',sessions:'Sessões',finance:'Financeiro',recovery:'Recovery',agenda:'Agenda',library:'Biblioteca de exercícios',profile:'Meu perfil',admin:'Administração'})[p];
   $('dashboardHeader').classList.toggle('hidden',p!=='dashboard'||currentAccess?.role==='admin');
   $('dashboardNotice').classList.toggle('hidden',p!=='dashboard'||currentAccess?.role==='admin');
-  if(p==='admin')loadAdminAccess();
+  if(p==='admin'){loadAdminAccess();loadAdminAccessHistory();}
   if(p==='profile')loadProfessionalProfileForm();
 }
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
@@ -874,6 +874,22 @@ async function loadAdminAccess(){
  if(error){msg('adminAccessMessage',error.message);return;}
  body.innerHTML=data.map(a=>`<tr><td>${esc(a.display_name||'—')}</td><td>${esc(a.email)}</td><td>${esc(a.crefito||'—')}</td><td><span class="pill">${esc(a.status)}</span></td><td>${new Date(a.created_at).toLocaleDateString('pt-BR')}</td><td>${a.last_access_at?new Date(a.last_access_at).toLocaleString('pt-BR'):'Nunca acessou'}</td><td>${a.role==='admin'?'Administrador':`${a.status==='approved'?`<button class=\"smallbtn danger\" onclick=\"setProfessionalStatus('${a.user_id}','blocked')\">Bloquear</button>`:a.status==='pending'?`<button class=\"smallbtn\" onclick=\"setProfessionalStatus('${a.user_id}','approved')\">Aprovar</button><button class=\"smallbtn danger\" onclick=\"setProfessionalStatus('${a.user_id}','blocked')\">Recusar</button>`:`<button class=\"smallbtn\" onclick=\"setProfessionalStatus('${a.user_id}','approved')\">Desbloquear</button>`}<button class=\"smallbtn danger\" onclick=\"deleteProfessional('${a.user_id}')\">Excluir cadastro</button>`}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Nenhum profissional cadastrado.</td></tr>';
 }
+
+async function loadAdminAccessHistory(){
+ if(currentAccess?.role!=='admin')return;
+ const body=$('adminAccessHistoryRows');
+ body.innerHTML='<tr><td colspan="3">Carregando histórico...</td></tr>';
+ const {data,error}=await sb.from('professional_access_history')
+  .select('user_id,accessed_at,professional_access(display_name,email)')
+  .order('accessed_at',{ascending:false})
+  .limit(100);
+ if(error){body.innerHTML='<tr><td colspan="3" class="empty">Não foi possível carregar o histórico: '+esc(error.message)+'</td></tr>';return;}
+ body.innerHTML=data.map(item=>{
+  const professional=item.professional_access||{};
+  return '<tr><td>'+esc(professional.display_name||'—')+'</td><td>'+esc(professional.email||'—')+'</td><td>'+new Date(item.accessed_at).toLocaleString('pt-BR')+'</td></tr>';
+ }).join('')||'<tr><td colspan="3" class="empty">Ainda não há registros de acesso.</td></tr>';
+}
+
 async function setProfessionalStatus(id,status){
  if(currentAccess?.role!=='admin'||id===user.id)return;
  const action=status==='approved'?'aprovar':status==='blocked'?'bloquear':'alterar';
