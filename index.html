@@ -298,7 +298,7 @@
 </section></div>
 <div id="accessStatusView" class="login-wrap hidden"><section class="status-card"><h2 id="accessStatusTitle">Cadastro aguardando aprovação</h2><p id="accessStatusText">Seu cadastro foi recebido. Aguarde a liberação do administrador.</p><button type="button" id="statusLogout" class="full">Voltar ao login</button></section></div>
 <div id="app" class="app"><aside class="sidebar"><div class="brand"><img src="logo.png" alt=""><div><strong>Dra. Ana Paula Dourado</strong><small>FISIOTERAPIA</small></div></div>
-<nav class="nav"><button data-page="dashboard" class="active">▦ &nbsp; Visão geral</button><button data-page="patients">♙ &nbsp; Pacientes</button><button data-page="sessions">▣ &nbsp; Sessões</button><button data-page="finance">R$ &nbsp; Financeiro</button><button data-page="recovery">⚡ &nbsp; Recovery</button><button data-page="agenda">▦ &nbsp; Agenda</button><button data-page="library">▤ &nbsp; Biblioteca de exercícios</button><button data-page="profile" id="profileNav">♙ &nbsp; Meu perfil</button><button data-page="admin" id="adminNav" class="admin-nav">♙ &nbsp; Administração</button></nav><div class="side-bottom">CREFITO: 450197-F<br><br><button class="secondary full" id="logout">Sair do sistema</button></div></aside>
+<nav class="nav"><button data-page="dashboard" class="active">▦ &nbsp; Visão geral</button><button data-page="patients">♙ &nbsp; Pacientes</button><button data-page="sessions">▣ &nbsp; Sessões</button><button data-page="finance">R$ &nbsp; Financeiro</button><button data-page="recovery">⚡ &nbsp; Recovery</button><button data-page="agenda">▦ &nbsp; Agenda</button><button data-page="library">▤ &nbsp; Biblioteca de exercícios</button><button data-page="profile" id="profileNav">♙ &nbsp; Meu perfil</button><button data-page="admin" id="adminNav" class="admin-nav">♙ &nbsp; Administração</button><button data-page="support" id="supportNav">♧ &nbsp; Suporte</button></nav><div class="side-bottom">CREFITO: 450197-F<br><br><button class="secondary full" id="logout">Sair do sistema</button></div></aside>
 <main><header class="top" id="dashboardHeader"><div><h2 id="pageTitle">Visão geral</h2><p>Organize seus atendimentos em um só lugar.</p></div><div class="actions"><button class="secondary" id="exportBtn">Exportar backup</button><button id="quickAdd">+ Novo paciente</button></div></header>
 <div class="notice" id="dashboardNotice">Dados armazenados na nuvem Supabase. O acesso é protegido por autenticação e pelas políticas de segurança do banco.</div>
 <section id="dashboardPage"><div class="cards"><div class="card"><span>Pacientes cadastrados</span><strong id="kPatients">0</strong></div><div class="card"><span>Total de sessões contratadas</span><strong id="kTotalSessions">0</strong></div>
@@ -378,7 +378,7 @@
 <div class="wide actions"><button type="submit">Salvar meu perfil</button></div>
 </form><div id="profileMessage" class="error" aria-live="polite"></div></div>
 </section>
-<section id="adminPage" class="hidden"><div class="panel"><h3>Solicitações de acesso</h3><p class="muted">Aprove, bloqueie ou reative o acesso dos fisioterapeutas.</p><div id="adminAccessMessage" class="error" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>CREFITO</th><th>Status</th><th>Cadastro</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="adminAccessRows"></tbody></table></div></div><div class="panel" style="margin-top:20px"><h3>Histórico de acessos</h3><p class="muted">Últimas 100 entradas no sistema, da mais recente para a mais antiga.</p><div class="table-wrap" style="max-height:360px;overflow-y:auto;overflow-x:auto"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>Data e horário do acesso</th></tr></thead><tbody id="adminAccessHistoryRows"><tr><td colspan="3">Carregando histórico...</td></tr></tbody></table></div></div></section>
+<section id="supportPage" class="hidden"><div class="panel"><h3>Suporte</h3><p class="muted" id="supportIntro">Envie uma mensagem ao administrador. Você poderá acompanhar a resposta por aqui.</p><div id="supportStatus" class="error" aria-live="polite"></div><div id="supportThreads" style="display:none;margin-bottom:14px"></div><div id="supportMessages" style="border:1px solid var(--line);border-radius:10px;padding:14px;min-height:180px;max-height:420px;overflow-y:auto;margin-bottom:14px;background:#faf9f6"><p class="muted">Carregando conversa...</p></div><form id="supportForm"><label for="supportInput">Sua mensagem</label><textarea id="supportInput" rows="3" maxlength="3000" required placeholder="Digite sua mensagem para o suporte..." style="width:100%;margin:8px 0 12px"></textarea><button type="submit">Enviar mensagem</button></form></div></section><section id="adminPage" class="hidden"><div class="panel"><h3>Solicitações de acesso</h3><p class="muted">Aprove, bloqueie ou reative o acesso dos fisioterapeutas.</p><div id="adminAccessMessage" class="error" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>CREFITO</th><th>Status</th><th>Cadastro</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="adminAccessRows"></tbody></table></div></div><div class="panel" style="margin-top:20px"><h3>Histórico de acessos</h3><p class="muted">Últimas 100 entradas no sistema, da mais recente para a mais antiga.</p><div class="table-wrap" style="max-height:360px;overflow-y:auto;overflow-x:auto"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>Data e horário do acesso</th></tr></thead><tbody id="adminAccessHistoryRows"><tr><td colspan="3">Carregando histórico...</td></tr></tbody></table></div></div></section>
 </main></div>
 <script>
 // CONFIGURAÇÃO: substitua apenas os dois valores abaixo pelos dados do seu projeto Supabase.
@@ -391,21 +391,52 @@ if(loginBrandLogo&&resetBrandLogo)resetBrandLogo.src=loginBrandLogo.src;
 let sb=null, user=null, financeChartInstance=null;
 let data={patients:[],sessions:[],payments:[],recoveries:[],cycles:[]};function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function showPage(p){
-  if(currentAccess?.role==='admin' && p!=='admin') p='admin';
+  if(currentAccess?.role==='admin' && !['admin','support'].includes(p)) p='admin';
   if(currentAccess?.role!=='admin' && p==='admin') p='dashboard';
-  ['dashboard','patients','sessions','finance','recovery','agenda','library','profile','admin'].forEach(x=>{
+  ['dashboard','patients','sessions','finance','recovery','agenda','library','profile','admin','support'].forEach(x=>{
     $(x+'Page').classList.toggle('hidden',x!==p);
   });
   document.querySelectorAll('.nav button').forEach(b=>{
     b.classList.toggle('active',b.dataset.page===p);
   });
-  $('pageTitle').textContent=({dashboard:'Visão geral',patients:'Pacientes',sessions:'Sessões',finance:'Financeiro',recovery:'Recovery',agenda:'Agenda',library:'Biblioteca de exercícios',profile:'Meu perfil',admin:'Administração'})[p];
+  $('pageTitle').textContent=({dashboard:'Visão geral',patients:'Pacientes',sessions:'Sessões',finance:'Financeiro',recovery:'Recovery',agenda:'Agenda',library:'Biblioteca de exercícios',profile:'Meu perfil',admin:'Administração',support:'Suporte'})[p];
   $('dashboardHeader').classList.toggle('hidden',p!=='dashboard'||currentAccess?.role==='admin');
   $('dashboardNotice').classList.toggle('hidden',p!=='dashboard'||currentAccess?.role==='admin');
+  if(p==='support')loadSupport();
   if(p==='admin'){loadAdminAccess();loadAdminAccessHistory();}
   if(p==='profile')loadProfessionalProfileForm();
 }
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+let supportSelectedUserId=null;
+async function loadSupport(){
+ const admin=currentAccess?.role==='admin';
+ $('supportStatus').textContent='';
+ $('supportIntro').textContent=admin?'Escolha um profissional para visualizar e responder às solicitações.':'Envie uma mensagem ao administrador. Você poderá acompanhar a resposta por aqui.';
+ if(admin){
+  $('supportThreads').style.display='block';
+  const {data:all,error}=await sb.from('support_messages').select('user_id,message,created_at').order('created_at',{ascending:false});
+  if(error){msg('supportStatus',error.message);return;}
+  const ids=[...new Set((all||[]).map(x=>x.user_id))];
+  if(!ids.length){$('supportThreads').innerHTML='<p class="muted">Ainda não há solicitações de suporte.</p>';$('supportMessages').innerHTML='<p class="muted">As conversas aparecerão aqui.</p>';return;}
+  const {data:people}=await sb.from('professional_access').select('user_id,email,display_name').in('user_id',ids);
+  const map=Object.fromEntries((people||[]).map(x=>[x.user_id,x]));
+  $('supportThreads').innerHTML=ids.map(id=>{const p=map[id]||{};return `<button type="button" class="smallbtn ${supportSelectedUserId===id?'':'secondary'}" style="margin:3px" onclick="openSupportConversation('${id}')">${esc(p.display_name||p.email||'Profissional')}</button>`}).join('');
+  if(!supportSelectedUserId||!ids.includes(supportSelectedUserId))supportSelectedUserId=ids[0];
+  await renderSupportConversation();
+ }else{
+  $('supportThreads').style.display='none';supportSelectedUserId=user.id;await renderSupportConversation();
+ }
+}
+async function openSupportConversation(id){if(currentAccess?.role!=='admin')return;supportSelectedUserId=id;await loadSupport();}
+async function renderSupportConversation(){
+ const target=currentAccess?.role==='admin'?supportSelectedUserId:user.id;
+ if(!target)return;
+ const {data,error}=await sb.from('support_messages').select('id,user_id,sender_id,message,created_at').eq('user_id',target).order('created_at',{ascending:true});
+ if(error){msg('supportStatus',error.message);return;}
+ $('supportMessages').innerHTML=(data||[]).map(m=>`<div style="margin:0 0 12px;text-align:${m.sender_id===user.id?'right':'left'}"><div style="display:inline-block;max-width:85%;padding:10px 12px;border-radius:10px;background:${m.sender_id===user.id?'#f1e6cc':'#fff'};border:1px solid var(--line);text-align:left"><strong style="font-size:12px">${m.sender_id===user.id?'Você':currentAccess?.role==='admin'?'Profissional':'Suporte'}</strong><div style="white-space:pre-wrap;margin:5px 0">${esc(m.message)}</div><small class="muted">${new Date(m.created_at).toLocaleString('pt-BR')}</small></div></div>`).join('')||'<p class="muted">Nenhuma mensagem ainda. Escreva abaixo para iniciar a conversa.</p>';
+ $('supportMessages').scrollTop=$('supportMessages').scrollHeight;
+}
+$('supportForm').onsubmit=async e=>{e.preventDefault();const message=$('supportInput').value.trim();if(!message)return;const target=currentAccess?.role==='admin'?supportSelectedUserId:user.id;if(!target){msg('supportStatus','Selecione uma conversa.');return;}const {error}=await sb.from('support_messages').insert({user_id:target,sender_id:user.id,message});if(error){msg('supportStatus',error.message);return;}$('supportInput').value='';await loadSupport();};
 function patientName(id){return data.patients.find(p=>p.id===id)?.name||'Paciente não encontrado'}
 function sessionBelongsToCurrentPackage(patient, session){
  if(patient.model!=='Pacote')return true;
@@ -837,6 +868,7 @@ async function startApp(){
   const isAdmin=access.role==='admin';
   $('app').classList.toggle('admin-mode',isAdmin);
   $('adminNav').style.display=isAdmin?'block':'none';
+  $('supportNav').style.display='block';
   $('profileNav').style.display=isAdmin?'none':'block';
   const brandImage=document.querySelector('.sidebar .brand img');
   const brandName=document.querySelector('.sidebar .brand strong');
