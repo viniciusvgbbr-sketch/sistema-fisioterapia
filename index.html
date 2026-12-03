@@ -817,8 +817,8 @@ function applyProfessionalBrand(){
  const prof=professionalProfile||{};
  name.textContent=prof.display_name||'Fisioterapeuta';
  sub.textContent=prof.clinic_name||'FISIOTERAPIA';
- if(prof.logo_path){const {data}=sb.storage.from('professional-logos').getPublicUrl(prof.logo_path);img.src=data.publicUrl;}
- else img.src='logo.png';
+ if(prof.logo_path){const {data}=sb.storage.from('professional-logos').getPublicUrl(prof.logo_path);img.src=data.publicUrl;img.style.visibility='visible';}
+ else{img.removeAttribute('src');img.style.visibility='hidden';}
  img.alt='Logo de '+(prof.display_name||'profissional');
  sideBottom.innerHTML=`CREFITO: ${esc(prof.crefito||'Não informado')}<br><br><button class="secondary full" id="logout">Sair do sistema</button>`;
  $('logout').onclick=logoutCurrentUser;
@@ -829,16 +829,16 @@ async function loadProfessionalProfileForm(){
  $('profileName').value=p.display_name||'';$('profileCrefito').value=p.crefito||'';$('profileClinic').value=p.clinic_name||'';
  profileLogoPending=null;profileLogoRemoved=false;
  const preview=$('profileLogoPreview');
- if(p.logo_path){const {data}=sb.storage.from('professional-logos').getPublicUrl(p.logo_path);preview.src=data.publicUrl;}
- else preview.src='logo.png';
+ if(p.logo_path){const {data}=sb.storage.from('professional-logos').getPublicUrl(p.logo_path);preview.src=data.publicUrl;preview.style.visibility='visible';}
+ else{preview.removeAttribute('src');preview.style.visibility='hidden';}
 }
 $('profileLogoFile').onchange=()=>{
  const file=$('profileLogoFile').files?.[0];if(!file)return;
  if(!['image/png','image/jpeg','image/webp'].includes(file.type)){msg('profileMessage','Escolha uma imagem PNG, JPG ou WebP.');$('profileLogoFile').value='';return;}
  if(file.size>2*1024*1024){msg('profileMessage','A logo deve ter no máximo 2 MB.');$('profileLogoFile').value='';return;}
- profileLogoPending=file;profileLogoRemoved=false;$('profileLogoPreview').src=URL.createObjectURL(file);msg('profileMessage','');
+ profileLogoPending=file;profileLogoRemoved=false;$('profileLogoPreview').src=URL.createObjectURL(file);$('profileLogoPreview').style.visibility='visible';msg('profileMessage','');
 };
-$('removeProfileLogo').onclick=()=>{profileLogoPending=null;profileLogoRemoved=true;$('profileLogoFile').value='';$('profileLogoPreview').src='logo.png';};
+$('removeProfileLogo').onclick=()=>{profileLogoPending=null;profileLogoRemoved=true;$('profileLogoFile').value='';$('profileLogoPreview').removeAttribute('src');$('profileLogoPreview').style.visibility='hidden';};
 $('professionalProfileForm').onsubmit=async e=>{
  e.preventDefault();msg('profileMessage','');
  const display_name=$('profileName').value.trim(),crefito=$('profileCrefito').value.trim(),clinic_name=$('profileClinic').value.trim()||null;
@@ -898,10 +898,11 @@ async function startApp(){
    brandName.textContent='VINÍCIUS';
    brandSubtitle.textContent='ADMINISTRADOR';
   }else{
-   brandImage.src='logo.png';
-   brandImage.alt='';
-   brandName.textContent='Dra. Ana Paula Dourado';
-   brandSubtitle.textContent='FISIOTERAPIA';
+   brandImage.removeAttribute('src');
+   brandImage.style.visibility='hidden';
+   brandImage.alt='Logo profissional';
+   brandName.textContent='Fisioterapeuta';
+   brandSubtitle.textContent='';
   }
   if(isAdmin){
    // Administrador não carrega nem exibe os módulos e dados clínicos/financeiros.
