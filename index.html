@@ -1166,6 +1166,12 @@ $('clinicalPrint').onclick=async()=>{
   sb.from('patient_clinical_attachments').select('file_name,file_type,description,created_at').eq('patient_id',clinicalPatientId).order('created_at')
  ]);
  const returnUrl=window.location.href.split('#')[0];
+ const prof=professionalProfile||{};
+ let logoUrl='';
+ if(prof.logo_path){
+  const {data:logoData}=sb.storage.from('professional-logos').getPublicUrl(prof.logo_path);
+  logoUrl=logoData?.publicUrl||'';
+ }
  const section=(title,val)=>val?`<h3>${title}</h3><p>${esc(val).replace(/\n/g,'<br>')}</p>`:'';
  const w=window.open('','_blank');
  if(!w){alert('O navegador bloqueou a abertura do relatório. Permita pop-ups para este site e tente novamente.');return;}
@@ -1178,6 +1184,10 @@ $('clinicalPrint').onclick=async()=>{
  }).join('')||'<p>Sem evoluções registradas.</p>';
  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prontuário - ${esc(p.name)}</title><style>
  body{font:14px Arial,sans-serif;color:#222;padding:28px;max-width:900px;margin:auto}
+ .report-brand{display:flex;align-items:center;gap:18px;padding-bottom:16px;margin-bottom:18px;border-bottom:2px solid #8b6b2e}
+ .report-brand img{max-width:150px;max-height:90px;object-fit:contain}
+ .report-brand .brand-text{flex:1}.report-brand .brand-text strong{display:block;font-size:18px;color:#8b6b2e}
+ .report-brand .brand-text span{display:block;color:#666;margin-top:4px}
  h1,h2{color:#8b6b2e}h3{border-bottom:1px solid #ccc;padding-bottom:5px;margin-top:24px}
  p{line-height:1.5;white-space:normal}.entry{page-break-inside:avoid;border-bottom:1px solid #ddd;padding:10px 0}
  .toolbar{position:sticky;top:0;background:#fff;padding:10px 0 16px;display:flex;gap:10px;flex-wrap:wrap;border-bottom:1px solid #ddd;margin-bottom:20px}
@@ -1186,6 +1196,7 @@ $('clinicalPrint').onclick=async()=>{
  @media print{.toolbar{display:none}body{padding:0}}
  </style></head><body>
  <div class="toolbar"><button onclick="window.print()">Imprimir / Salvar PDF</button><a class="back" href="${returnUrl}" target="_self">Voltar ao VGB</a></div>
+ <header class="report-brand">${logoUrl?`<img id="professionalReportLogo" src="${logoUrl}" alt="Logo profissional" onerror="this.style.display='none'">`:''}<div class="brand-text"><strong>${esc(prof.display_name||currentAccess?.display_name||'Fisioterapeuta')}</strong>${prof.clinic_name?`<span>${esc(prof.clinic_name)}</span>`:''}<span>CREFITO: ${esc(prof.crefito||currentAccess?.crefito||'Não informado')}</span></div></header>
  <h1>PRONTUÁRIO FISIOTERAPÊUTICO</h1><h2>${esc(p.name)}</h2>
  <p>Telefone: ${esc(p.phone||'Não informado')} · Nascimento: ${esc(p.birth||'Não informado')}</p>
  ${section('Queixa principal',a?.chief_complaint)}${section('Anamnese',a?.anamnesis)}
@@ -1196,6 +1207,14 @@ $('clinicalPrint').onclick=async()=>{
  <div class="sign">____________________________________<br>${esc(professionalProfile?.display_name||currentAccess?.display_name||'Fisioterapeuta')}<br>CREFITO: ${esc(professionalProfile?.crefito||currentAccess?.crefito||'Não informado')}<br>Assinatura do profissional</div>
  </body></html>`);
  w.document.close();
+ const reportLogo=w.document.getElementById('professionalReportLogo');
+ if(reportLogo && !reportLogo.complete){
+  await new Promise(resolve=>{
+   reportLogo.onload=resolve;
+   reportLogo.onerror=resolve;
+   setTimeout(resolve,2500);
+  });
+ }
 };
 
 async function newAgreement(id){
