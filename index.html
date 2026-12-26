@@ -775,7 +775,7 @@ if(p.model==='Por sessão'){
 }
 devido=aplicarAjustesMensais(p,devido);
 const emAberto=Math.max(0,devido-recebidos);
-return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.phone)}</td><td>${esc(p.model)}</td><td>${money(p.value)}</td><td>${p.qty||'—'}</td><td>${realizadas}</td><td>${restantes===null?'—':restantes}<div style="background:#333;height:7px;border-radius:5px;margin-top:6px;width:100%;"><div style="background:#c9a24a;height:7px;border-radius:5px;width:${percentual}%;"></div></div><small>${Math.round(percentual)}% concluído</small></td><td>${money(emAberto)}</td><td>${p.model==='Pacote'&&!p.packageStartAt?`<button class="smallbtn secondary" onclick="repairCurrentAgreement('${p.id}')">Regularizar acordo</button>`:''}${p.qty&&restantes===0?`<button class="smallbtn secondary" onclick="newAgreement('${p.id}')">Novo acordo</button>`:''}<button class="smallbtn secondary" onclick="editPatient('${p.id}')">Editar</button><button class="smallbtn danger" onclick="delPatient('${p.id}')">Excluir</button></td></tr>`}).join('')||'<tr><td colspan="9" class="empty">Nenhum paciente cadastrado.</td></tr>';
+return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.phone)}</td><td>${esc(p.model)}</td><td>${money(p.value)}</td><td>${p.qty||'—'}</td><td>${realizadas}</td><td>${restantes===null?'—':restantes}<div style="background:#333;height:7px;border-radius:5px;margin-top:6px;width:100%;"><div style="background:#c9a24a;height:7px;border-radius:5px;width:${percentual}%;"></div></div><small>${Math.round(percentual)}% concluído</small></td><td>${money(emAberto)}</td><td>${p.model==='Pacote'&&!p.packageStartAt?`<button class="smallbtn secondary" onclick="repairCurrentAgreement('${p.id}')">Regularizar acordo</button>`:''}${p.qty&&restantes===0?`<button class="smallbtn secondary" onclick="newAgreement('${p.id}')">Novo acordo</button>`:''}${currentAccess?.role==='professional'&&currentAccess?.status==='approved'?`<button class="smallbtn" onclick="openPatientEvolutions('${p.id}')">Evolução</button>`:''}<button class="smallbtn secondary" onclick="editPatient('${p.id}')">Editar</button><button class="smallbtn danger" onclick="delPatient('${p.id}')">Excluir</button></td></tr>`}).join('')||'<tr><td colspan="9" class="empty">Nenhum paciente cadastrado.</td></tr>';
  let opts='<option value="">Selecione...</option>'+data.patients.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');$('sPatient').innerHTML=opts;$('payPatient').innerHTML=opts;
  $('sessionRows').innerHTML=data.sessions.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(s=>`<tr><td>${new Date(s.date).toLocaleString('pt-BR')}</td><td>${esc(patientName(s.patient))}</td><td>${esc(s.desc)}</td><td><span class="pill">${esc(s.status)}</span></td><td><button class="smallbtn danger" onclick="delItem('sessions','${s.id}')">Excluir</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">Nenhuma sessão registrada.</td></tr>'; const filtroMes=$('filterMonth').value;const pagamentosPeriodo=[
  ...data.payments,
@@ -1056,6 +1056,54 @@ $('logout').onclick=logoutCurrentUser;
 $('quickAdd').onclick=()=>showPage('patients');$('patientSearch').oninput=render;
 $('patientForm').onsubmit=async e=>{e.preventDefault();msg('patientError','');const id=$('pId').value;const row={owner_id:user.id,name:$('pName').value.trim(),phone:$('pPhone').value||null,birth_date:$('pBirth').value||null,billing_model:$('pModel').value,agreed_value:Number($('pValue').value)||0,package_quantity:Number($('pQty').value)||null,administrative_notes:$('pNotes').value||null};let q=id?sb.from('patients').update(row).eq('id',id):sb.from('patients').insert(row);const {error}=await q;if(error){msg('patientError',error.message);return}e.target.reset();$('pId').value='';await loadData()};
 function editPatient(id){let p=data.patients.find(x=>x.id===id);if(!p)return;showPage('patients');$('pId').value=p.id;$('pName').value=p.name;$('pPhone').value=p.phone;$('pBirth').value=p.birth;$('pModel').value=p.model;$('pValue').value=p.value;$('pQty').value=p.qty||'';$('pNotes').value=p.notes;window.scrollTo(0,0)}
+
+// Prontuario clinico: acesso exclusivo a fisioterapeutas aprovados.
+let evolutionPatientId=null, evolutionEditingId=null;
+function ensureEvolutionModal(){
+ let modal=$('patientEvolutionModal'); if(modal)return modal;
+ modal=document.createElement('div'); modal.id='patientEvolutionModal';
+ modal.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.62);display:none;align-items:center;justify-content:center;padding:18px;';
+ modal.innerHTML=`<div style="background:#fff;color:#1f2937;width:min(900px,100%);max-height:92vh;overflow:auto;border-radius:16px;padding:22px;box-shadow:0 20px 60px #0004">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><h2 style="margin:0">Evolução do paciente</h2><p id="evolutionPatientName" class="muted" style="margin:5px 0 0"></p></div><button type="button" class="secondary" onclick="closePatientEvolutions()">Fechar</button></div>
+ <div id="evolutionError" class="error" role="alert" style="margin:12px 0"></div>
+ <form id="patientEvolutionForm" style="margin:14px 0;padding:16px;background:#faf9f6;border:1px solid var(--line);border-radius:12px">
+ <input type="hidden" id="evolutionId"><div class="formgrid"><div><label for="evolutionDate">Data e hora</label><input id="evolutionDate" type="datetime-local" required></div><div class="wide"><label for="evolutionContent">Registro clínico</label><textarea id="evolutionContent" rows="7" maxlength="20000" required placeholder="Descreva livremente a evolução clínica, condutas, resposta ao tratamento e orientações..."></textarea></div></div>
+ <div class="actions" style="margin-top:12px"><button type="submit" id="saveEvolutionButton">Salvar evolução</button><button type="button" class="secondary" onclick="resetEvolutionForm()">Limpar</button></div></form>
+ <h3>Histórico clínico</h3><div id="patientEvolutionHistory"><p class="muted">Carregando...</p></div></div>`;
+ modal.addEventListener('click',e=>{if(e.target===modal)closePatientEvolutions()}); document.body.appendChild(modal);
+ $('patientEvolutionForm').addEventListener('submit',savePatientEvolution); return modal;
+}
+function closePatientEvolutions(){const m=$('patientEvolutionModal');if(m)m.style.display='none';evolutionPatientId=null;evolutionEditingId=null;}
+function resetEvolutionForm(){evolutionEditingId=null;$('evolutionId').value='';$('evolutionContent').value='';const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('evolutionDate').value=d.toISOString().slice(0,16);$('saveEvolutionButton').textContent='Salvar evolução';}
+async function openPatientEvolutions(patientId){
+ if(!user||currentAccess?.role!=='professional'||currentAccess?.status!=='approved'){alert('Acesso restrito a fisioterapeutas aprovados.');return;}
+ const patient=data.patients.find(p=>p.id===patientId);if(!patient){alert('Paciente não encontrado.');return;}
+ evolutionPatientId=patientId;ensureEvolutionModal().style.display='flex';$('evolutionPatientName').textContent=patient.name;resetEvolutionForm();await loadPatientEvolutions();
+}
+async function loadPatientEvolutions(){
+ if(!evolutionPatientId)return;const box=$('patientEvolutionHistory');box.innerHTML='<p class="muted">Carregando histórico...</p>';
+ const {data:rows,error}=await sb.from('patient_evolutions').select('id,evolution_date,content,created_at,updated_at').eq('patient_id',evolutionPatientId).order('evolution_date',{ascending:false});
+ if(error){box.innerHTML=`<p class="error">Não foi possível carregar: ${esc(error.message)}</p>`;return;}
+ box.innerHTML=(rows||[]).map(r=>`<article style="border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>${new Date(r.evolution_date).toLocaleString('pt-BR')}</strong><button type="button" class="smallbtn secondary" onclick="editPatientEvolution('${r.id}')">Corrigir registro</button></div><div style="white-space:pre-wrap;margin-top:10px">${esc(r.content)}</div><small class="muted">Registrado em ${new Date(r.created_at).toLocaleString('pt-BR')}${r.updated_at!==r.created_at?' · Corrigido em '+new Date(r.updated_at).toLocaleString('pt-BR'):''}</small></article>`).join('')||'<p class="muted">Nenhuma evolução registrada para este paciente.</p>';
+}
+async function savePatientEvolution(e){
+ e.preventDefault();if(!evolutionPatientId||!user||currentAccess?.role!=='professional'||currentAccess?.status!=='approved')return;
+ const content=$('evolutionContent').value.trim();if(!content){msg('evolutionError','Escreva a evolução clínica antes de salvar.');return;}
+ const dateValue=$('evolutionDate').value;const evolution_date=dateValue?new Date(dateValue).toISOString():new Date().toISOString();
+ $('saveEvolutionButton').disabled=true;msg('evolutionError','');let result;
+ if(evolutionEditingId){result=await sb.from('patient_evolutions').update({content,evolution_date}).eq('id',evolutionEditingId).eq('patient_id',evolutionPatientId);}
+ else{result=await sb.from('patient_evolutions').insert({patient_id:evolutionPatientId,professional_id:user.id,evolution_date,content});}
+ $('saveEvolutionButton').disabled=false;
+ if(result.error){msg('evolutionError','Não foi possível salvar: '+result.error.message);return;}
+ resetEvolutionForm();await loadPatientEvolutions();
+}
+async function editPatientEvolution(id){
+ if(!evolutionPatientId||currentAccess?.role!=='professional'||currentAccess?.status!=='approved')return;
+ const {data:r,error}=await sb.from('patient_evolutions').select('id,evolution_date,content').eq('id',id).eq('patient_id',evolutionPatientId).maybeSingle();
+ if(error||!r){msg('evolutionError','Não foi possível abrir o registro para correção.');return;}
+ evolutionEditingId=r.id;$('evolutionId').value=r.id;$('evolutionContent').value=r.content;const d=new Date(r.evolution_date);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('evolutionDate').value=d.toISOString().slice(0,16);$('saveEvolutionButton').textContent='Salvar correção';$('evolutionContent').focus();
+}
+
 async function newAgreement(id){
  const p=data.patients.find(x=>x.id===id);
  if(!p)return;
