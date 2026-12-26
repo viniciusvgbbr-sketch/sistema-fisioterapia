@@ -915,7 +915,7 @@ $('professionalProfileForm').onsubmit=async e=>{
  if(error){msg('profileMessage','Não foi possível salvar o perfil: '+error.message);return;}
  professionalProfile=row;applyProfessionalBrand();msg('profileMessage','Perfil salvo com sucesso.');$('profileMessage').classList.add('success');
 };
-async function logoutCurrentUser(){await sb.auth.signOut();user=null;currentAccess=null;professionalProfile=null;$('app').classList.remove('admin-mode');$('app').style.display='none';$('loginView').classList.remove('hidden');$('loginView').style.display='grid';$('password').value='';}
+async function logoutCurrentUser(){authRunToken++;await sb.auth.signOut();clearUserScopedState();$('app').classList.remove('admin-mode');$('app').style.display='none';$('loginView').classList.remove('hidden');$('loginView').style.display='grid';$('password').value='';}
 
 function clearUserScopedState(){
  data={patients:[],sessions:[],payments:[],recoveries:[],expenses:[],cycles:[]};
@@ -1045,6 +1045,7 @@ $('loginForm').onsubmit=async e=>{
   const {error}=await sb.auth.signInWithPassword({email,password});
   if(error){msg('loginError','Não foi possível entrar: '+error.message);return;}
  }
+ startingApp=false;
  await startApp();
 };
 $('showRegister').onclick=()=>{$('registerForm').classList.remove('hidden');$('forgotPasswordForm').classList.add('hidden');$('registerMessage').textContent='';};
@@ -1172,7 +1173,7 @@ $('clinicalPrint').onclick=async()=>{
  .sign{margin-top:65px;text-align:center}
  @media print{.toolbar{display:none}body{padding:0}}
  </style></head><body>
- <div class="toolbar"><button onclick="window.print()">Imprimir / Salvar PDF</button><button onclick="if(window.opener){window.close()}else{window.location.href=${JSON.stringify(returnUrl)}}">Voltar ao VGB</button></div>
+ <div class="toolbar"><button onclick="window.print()">Imprimir / Salvar PDF</button><a class="back" href="${returnUrl}" target="_self">Voltar ao VGB</a></div>
  <h1>PRONTUÁRIO FISIOTERAPÊUTICO</h1><h2>${esc(p.name)}</h2>
  <p>Telefone: ${esc(p.phone||'Não informado')} · Nascimento: ${esc(p.birth||'Não informado')}</p>
  ${section('Queixa principal',a?.chief_complaint)}${section('Anamnese',a?.anamnesis)}
@@ -1331,14 +1332,19 @@ function recoveryReceipt(id){
 }
 $('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-fisioterapia.json';a.click();URL.revokeObjectURL(a.href)};
 (function init(){if(SUPABASE_URL.startsWith('http')&&SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_')){sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);sb.auth.onAuthStateChange((event,session)=>{
- if(event==='PASSWORD_RECOVERY'){ $('loginView').classList.add('hidden');$('app').style.display='none';$('passwordResetView').classList.remove('hidden');$('newPassword').focus();return;}
+ if(event==='PASSWORD_RECOVERY'){
+  $('loginView').classList.add('hidden');$('app').style.display='none';
+  $('passwordResetView').classList.remove('hidden');$('newPassword').focus();return;
+ }
  if(event==='SIGNED_OUT'){
   authRunToken++;startingApp=false;clearUserScopedState();
   $('app').style.display='none';$('loginView').classList.remove('hidden');$('loginView').style.display='grid';
   return;
  }
- if(session?.user && ['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){
-  if(activeAppUserId!==session.user.id){authRunToken++;startingApp=false;startApp();}
+ // Restauracao da sessao ao abrir/recarregar a pagina. SIGNED_IN e tratado
+ // pelo proprio formulario de login, evitando duas inicializacoes concorrentes.
+ if(event==='INITIAL_SESSION' && session?.user){
+  setTimeout(()=>{if(!user && !startingApp)startApp();},0);
  }
 })}else{msg('loginError','Configure a URL e a chave publicável do Supabase no código.')}})();
 
