@@ -1348,21 +1348,73 @@ $('recoveryForm').onsubmit=async e=>{
  }
  await loadData();
 }
+function getProfessionalReceiptBrand(){
+ const prof=professionalProfile||{};
+ let logoUrl='';
+ if(prof.logo_path){
+  const {data}=sb.storage.from('professional-logos').getPublicUrl(prof.logo_path);
+  logoUrl=data?.publicUrl||'';
+ }
+ const name=prof.display_name||currentAccess?.display_name||'Fisioterapeuta';
+ const clinic=prof.clinic_name||'';
+ const crefito=prof.crefito||currentAccess?.crefito||'';
+ return {
+  logoUrl,
+  name,
+  clinic,
+  crefito,
+  html:`<header class="receipt-brand">${logoUrl?`<img class="receipt-logo" src="${logoUrl}" alt="Logo profissional" onerror="this.style.display='none'">`:''}<div class="receipt-brand-text"><span class="kicker">Identificação profissional</span><strong>${esc(name)}</strong>${clinic?`<span>${esc(clinic)}</span>`:''}<span>FISIOTERAPEUTA · CREFITO: ${esc(crefito||'Não informado')}</span></div></header>`
+ };
+}
+function receiptDocumentStyles(){
+ return `<style>
+ *{box-sizing:border-box}body{font:15px Arial,sans-serif;padding:20px;color:#222;margin:0;background:#f7f6f2}
+ .toolbar{max-width:760px;margin:0 auto 14px;display:flex;gap:10px;flex-wrap:wrap}
+ .toolbar button,.toolbar a{border:0;border-radius:9px;padding:12px 16px;font-weight:700;font-size:14px;background:#171717;color:#fff;text-decoration:none;cursor:pointer}
+ .toolbar .secondary{background:#e9e5da;color:#222}
+ .r{max-width:760px;margin:auto;border:1px solid #ddd;border-radius:12px;padding:30px;background:#fff}
+ .receipt-brand{display:flex;align-items:center;gap:20px;padding:16px 18px;margin:0 0 24px;background:#faf8f2;border:1px solid #e6dcc4;border-left:5px solid #8b6b2e;border-radius:12px;break-inside:avoid}
+ .receipt-logo{display:block;width:190px;height:125px;flex:0 0 190px;object-fit:contain;padding:3px;background:#fff;border:1px solid #eee5d4;border-radius:8px}
+ .receipt-brand-text{flex:1;min-width:0}.receipt-brand-text .kicker{display:block;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#8b6b2e;font-weight:700;margin-bottom:7px}
+ .receipt-brand-text strong{display:block;font-size:21px;line-height:1.25;color:#76551f}
+ .receipt-brand-text span:not(.kicker){display:block;color:#555;margin-top:6px;font-size:13px}
+ h1{color:#9b7837;margin:0 0 8px;font-size:23px}h2{font-size:19px;margin:20px 0}
+ .receipt-meta{line-height:1.7}.signature{margin-top:48px;line-height:1.5}
+ @media(max-width:600px){body{padding:10px}.r{padding:14px}.receipt-brand{gap:10px;padding:10px}.receipt-logo{width:112px;height:92px;flex-basis:112px}.receipt-brand-text strong{font-size:16px}.toolbar button,.toolbar a{flex:1;text-align:center}}
+ @media print{body{padding:0;background:#fff}.toolbar{display:none}.r{border:0;border-radius:0;max-width:none;padding:12px}.receipt-brand{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+ </style>`;
+}
 function receipt(id){
  const p=data.payments.find(x=>x.id===id);
  if(!p){recoveryReceipt(id);return;}
  const w=window.open('','_blank');
  if(!w)return;
- w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recibo</title><style>*{box-sizing:border-box}body{font:16px Arial;padding:20px;color:#222;margin:0;background:#f7f6f2}.toolbar{max-width:700px;margin:0 auto 14px;display:flex;gap:10px;flex-wrap:wrap}.toolbar button{border:0;border-radius:9px;padding:12px 16px;font-weight:700;font-size:14px;background:#171717;color:#fff}.toolbar button.secondary{background:#e9e5da;color:#222}.r{max-width:700px;margin:auto;border:1px solid #ddd;padding:30px;background:#fff}h1{color:#9b7837}small{color:#9b7837}@media(max-width:600px){body{padding:12px}.r{padding:20px}.toolbar button{flex:1}}@media print{body{padding:0;background:#fff}.toolbar{display:none}.r{border:1px solid #ddd;max-width:none}}</style></head><body><div class="toolbar"><button class="secondary" onclick="if(window.opener){window.close()}else{history.back()}">← Voltar ao sistema</button><button onclick="window.print()">Imprimir / Salvar PDF</button><button class="secondary" onclick="window.close()">Fechar comprovante</button></div><div class="r"><h1>Dra. Ana Paula Dourado</h1><small>FISIOTERAPEUTA · CREFITO 450197-F</small><hr><h2>RECIBO DE PAGAMENTO</h2><p>Recibo nº ${esc(p.id.slice(0,8).toUpperCase())}</p><p>Recebi de <b>${esc(patientName(p.patient))}</b> a importância de <b>${money(p.value)}</b>.</p><p>Referente a: ${esc(p.desc||'Serviços de fisioterapia')}</p><p>Data: ${new Date(p.date+'T12:00:00').toLocaleDateString('pt-BR')} · Forma: ${esc(p.method)}</p><br><p>__________________________________<br>Dra. Ana Paula Dourado<br>CREFITO 450197-F</p></div><script>window.onload=()=>window.print()<\/script></body></html>`);
+ const brand=getProfessionalReceiptBrand();
+ const returnUrl=window.location.href.split('#')[0];
+ w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recibo</title>${receiptDocumentStyles()}</head><body>
+ <div class="toolbar"><a class="secondary" href="${returnUrl}" target="_self">← Voltar ao sistema</a><button onclick="window.print()">Imprimir / Salvar PDF</button></div>
+ <div class="r">${brand.html}<h1>RECIBO DE PAGAMENTO</h1>
+ <p class="receipt-meta">Recibo nº ${esc(p.id.slice(0,8).toUpperCase())}<br>Recebi de <b>${esc(patientName(p.patient))}</b> a importância de <b>${money(p.value)}</b>.<br>Referente a: ${esc(p.desc||'Serviços de fisioterapia')}<br>Data: ${new Date(p.date+'T12:00:00').toLocaleDateString('pt-BR')} · Forma: ${esc(p.method)}</p>
+ <div class="signature">__________________________________<br>${esc(brand.name)}<br>CREFITO: ${esc(brand.crefito||'Não informado')}</div></div></body></html>`);
  w.document.close();
+ const logo=w.document.querySelector('.receipt-logo');
+ if(logo&&!logo.complete){logo.onload=()=>{};logo.onerror=()=>{};}
 }
 function recoveryReceipt(id){
  const r=data.recoveries.find(x=>x.id===id);
  if(!r)return;
  const w=window.open('','_blank');
  if(!w)return;
- w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recibo Recovery</title><style>*{box-sizing:border-box}body{font:16px Arial;padding:20px;color:#222;margin:0;background:#f7f6f2}.toolbar{max-width:700px;margin:0 auto 14px;display:flex;gap:10px;flex-wrap:wrap}.toolbar button{border:0;border-radius:9px;padding:12px 16px;font-weight:700;font-size:14px;background:#171717;color:#fff}.toolbar button.secondary{background:#e9e5da;color:#222}.r{max-width:700px;margin:auto;border:1px solid #ddd;padding:30px;background:#fff}h1{color:#9b7837}small{color:#9b7837}@media(max-width:600px){body{padding:12px}.r{padding:20px}.toolbar button{flex:1}}@media print{body{padding:0;background:#fff}.toolbar{display:none}.r{border:1px solid #ddd;max-width:none}}</style></head><body><div class="toolbar"><button class="secondary" onclick="if(window.opener){window.close()}else{history.back()}">← Voltar ao sistema</button><button onclick="window.print()">Imprimir / Salvar PDF</button><button class="secondary" onclick="window.close()">Fechar comprovante</button></div><div class="r"><h1>Dra. Ana Paula Dourado</h1><small>FISIOTERAPEUTA · CREFITO 450197-F</small><hr><h2>RECIBO DE PAGAMENTO</h2><p>Recibo nº ${esc(r.id.slice(0,8).toUpperCase())}</p><p>Recebi de <b>${esc(r.name)}</b> a importância de <b>${money(r.value)}</b>.</p><p>Referente a: ${esc(r.desc||'Atendimento Recovery')}</p><p>Data: ${new Date(r.date+'T12:00:00').toLocaleDateString('pt-BR')} · Forma: ${esc(r.method)}</p><br><p>__________________________________<br>Dra. Ana Paula Dourado<br>CREFITO 450197-F</p></div><script>window.onload=()=>window.print()<\/script></body></html>`);
+ const brand=getProfessionalReceiptBrand();
+ const returnUrl=window.location.href.split('#')[0];
+ w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recibo Recovery</title>${receiptDocumentStyles()}</head><body>
+ <div class="toolbar"><a class="secondary" href="${returnUrl}" target="_self">← Voltar ao sistema</a><button onclick="window.print()">Imprimir / Salvar PDF</button></div>
+ <div class="r">${brand.html}<h1>RECIBO DE PAGAMENTO</h1>
+ <p class="receipt-meta">Recibo nº ${esc(r.id.slice(0,8).toUpperCase())}<br>Recebi de <b>${esc(r.name)}</b> a importância de <b>${money(r.value)}</b>.<br>Referente a: ${esc(r.desc||'Atendimento Recovery')}<br>Data: ${new Date(r.date+'T12:00:00').toLocaleDateString('pt-BR')} · Forma: ${esc(r.method)}</p>
+ <div class="signature">__________________________________<br>${esc(brand.name)}<br>CREFITO: ${esc(brand.crefito||'Não informado')}</div></div></body></html>`);
  w.document.close();
+ const logo=w.document.querySelector('.receipt-logo');
+ if(logo&&!logo.complete){logo.onload=()=>{};logo.onerror=()=>{};}
 }
 $('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-fisioterapia.json';a.click();URL.revokeObjectURL(a.href)};
 (function init(){if(SUPABASE_URL.startsWith('http')&&SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_')){sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);sb.auth.onAuthStateChange((event,session)=>{
