@@ -921,8 +921,20 @@ function clearUserScopedState(){
  data={patients:[],sessions:[],payments:[],recoveries:[],expenses:[],cycles:[]};
  user=null;currentAccess=null;professionalProfile=null;activeAppUserId=null;
  clinicalPatientId=null;clinicalAssessmentId=null;
- ['clinicalPatientList','clinicalEvolutionHistory','clinicalFilesList'].forEach(id=>{const el=$(id);if(el)el.innerHTML='';});
+ // Se o logout ocorrer dentro de um prontuario aberto, openClinicalRecord()
+ // terá ocultado o painel que contém a lista. Reexibimos esse painel aqui
+ // para que a próxima conta nunca encontre a página Evolução vazia.
+ const patientList=$('clinicalPatientList');
+ if(patientList){
+  patientList.innerHTML='<p class="muted">Carregando pacientes...</p>';
+  patientList.parentElement?.classList.remove('hidden');
+ }
+ const search=$('clinicalSearch');if(search)search.value='';
+ ['clinicalEvolutionHistory','clinicalFilesList'].forEach(id=>{const el=$(id);if(el)el.innerHTML='';});
  ['clinicalRecord','clinicalAssessmentPanel','clinicalEvolutionsPanel','clinicalFilesPanel'].forEach(id=>{const el=$(id);if(el)el.classList.add('hidden');});
+ const assessmentForm=$('clinicalAssessmentForm');if(assessmentForm)assessmentForm.reset();
+ const evolutionForm=$('clinicalEvolutionForm');if(evolutionForm)evolutionForm.reset();
+ const fileForm=$('clinicalFileForm');if(fileForm)fileForm.reset();
 }
 async function startApp(){
  if(startingApp)return;startingApp=true;
