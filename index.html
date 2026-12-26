@@ -936,6 +936,7 @@ async function startApp(){
   if(user)activeAppUserId=user.id;
   if(!user){$('loginView').classList.remove('hidden');$('loginView').style.display='grid';$('app').style.display='none';return;}
   const {data:access,error:accessError}=await sb.from('professional_access').select('user_id,email,display_name,crefito,role,status').eq('user_id',user.id).maybeSingle();
+  if(runToken!==authRunToken)return;
   if(accessError)throw accessError;
   currentAccess=access;
   if(!access||access.status!=='approved'){
@@ -977,8 +978,10 @@ async function startApp(){
   }else{
    $('app').classList.remove('admin-mode');
    professionalProfile=await loadProfessionalProfile();
+   if(runToken!==authRunToken)return;
    applyProfessionalBrand();
    await loadData();
+   if(runToken!==authRunToken)return;
    showPage('dashboard');
    $('app').style.display='block';
   }
@@ -1129,11 +1132,11 @@ async function loadClinicalEvolutions(){
  const box=$('clinicalEvolutionHistory');box.innerHTML='<p class="muted">Carregando...</p>';const {data:rows,error}=await sb.from('patient_evolutions').select('*').eq('patient_id',clinicalPatientId).order('evolution_date',{ascending:false});if(error){box.innerHTML='<p class="error">'+esc(error.message)+'</p>';return;}
  $('cfEvolution').innerHTML='<option value="">Avaliação geral / paciente</option>'+(rows||[]).map(r=>`<option value="${r.id}">${new Date(r.evolution_date).toLocaleString('pt-BR')}</option>`).join('');
  box.innerHTML=(rows||[]).map(r=>{
-  const hasStructured=Boolean(r.procedures||r.response||r.progress||r.next_plan||r.notes);
-  const fields=hasStructured
+  const structured=Boolean(r.procedures||r.response||r.progress||r.next_plan||r.notes);
+  const body=structured
    ? `${r.subjective?`<p><b>Condição / relato:</b> ${esc(r.subjective)}</p>`:''}${r.procedures?`<p><b>Procedimentos:</b> ${esc(r.procedures)}</p>`:''}${r.response?`<p><b>Resposta:</b> ${esc(r.response)}</p>`:''}${r.progress?`<p><b>Evolução observada:</b> ${esc(r.progress)}</p>`:''}${r.next_plan?`<p><b>Próxima conduta:</b> ${esc(r.next_plan)}</p>`:''}${r.notes?`<p><b>Observações:</b> ${esc(r.notes)}</p>`:''}`
    : `<p><b>Registro clínico:</b> ${esc(r.content||'')}</p>`;
-  return `<article class="clinical-entry"><h4>${new Date(r.evolution_date).toLocaleString('pt-BR')}</h4>${fields}<small class="muted">Registrado em ${new Date(r.created_at).toLocaleString('pt-BR')}</small></article>`;
+  return `<article class="clinical-entry"><h4>${new Date(r.evolution_date).toLocaleString('pt-BR')}</h4>${body}<small class="muted">Registrado em ${new Date(r.created_at).toLocaleString('pt-BR')}</small></article>`;
  }).join('')||'<p class="muted">Nenhuma evolução registrada.</p>';
 }
 $('clinicalEvolutionForm').onsubmit=async e=>{e.preventDefault();if(!clinicalPatientId)return;const dt=$('ceDate').value;if(!dt){$('clinicalEvolutionStatus').textContent='Informe data e hora.';return;}const procedures=$('ceProcedures').value.trim();if(!procedures){$('clinicalEvolutionStatus').textContent='Informe as técnicas e procedimentos.';return;}const content=[['Condição / relato',$('ceSubjective').value],['Procedimentos',procedures],['Resposta',$('ceResponse').value],['Evolução observada',$('ceProgress').value],['Próxima conduta',$('ceNextPlan').value],['Observações',$('ceNotes').value]].filter(x=>x[1].trim()).map(x=>x[0]+': '+x[1].trim()).join('\n\n');const row={patient_id:clinicalPatientId,professional_id:user.id,evolution_date:new Date(dt).toISOString(),content,session_id:$('ceSession').value||null,procedures,response:$('ceResponse').value.trim(),progress:$('ceProgress').value.trim(),next_plan:$('ceNextPlan').value.trim(),notes:$('ceNotes').value.trim()};const {error}=await sb.from('patient_evolutions').insert(row);if(error){$('clinicalEvolutionStatus').textContent='Erro ao salvar: '+error.message;return;}e.target.reset();setClinicalDate();$('clinicalEvolutionStatus').textContent='Evolução registrada.';await loadClinicalEvolutions();};
@@ -1141,7 +1144,46 @@ function setClinicalDate(){const d=new Date();d.setMinutes(d.getMinutes()-d.getT
 async function loadClinicalFiles(){const box=$('clinicalFilesList');box.innerHTML='<p class="muted">Carregando anexos...</p>';const {data:rows,error}=await sb.from('patient_clinical_attachments').select('*').eq('patient_id',clinicalPatientId).order('created_at',{ascending:false});if(error){box.innerHTML='<p class="error">'+esc(error.message)+'</p>';return;}box.innerHTML=(rows||[]).map(r=>`<div class="clinical-file"><div><b>${esc(r.description||r.file_name)}</b><br><small class="muted">${esc(r.file_type)} · ${new Date(r.created_at).toLocaleString('pt-BR')}</small></div><button type="button" class="smallbtn secondary" onclick="openClinicalFile('${r.id}')">Abrir arquivo</button></div>`).join('')||'<p class="muted">Nenhum documento anexado.</p>';}
 $('clinicalFileForm').onsubmit=async e=>{e.preventDefault();const file=$('cfFile').files[0];if(!file||!clinicalPatientId)return;if(file.size>50*1024*1024){$('clinicalFileStatus').textContent='Arquivo maior que 50 MB. Reduza o tamanho e tente novamente.';return;}const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const path=`${user.id}/${clinicalPatientId}/${Date.now()}_${safe}`;$('clinicalFileStatus').textContent='Enviando arquivo...';const {error:upErr}=await sb.storage.from('patient-clinical-private').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});if(upErr){$('clinicalFileStatus').textContent='Falha no envio: '+upErr.message;return;}const row={patient_id:clinicalPatientId,professional_id:user.id,evolution_id:$('cfEvolution').value||null,file_type:$('cfType').value,file_name:file.name,storage_path:path,mime_type:file.type||null,file_size:file.size,description:$('cfDescription').value.trim()||null};const {error}=await sb.from('patient_clinical_attachments').insert(row);if(error){await sb.storage.from('patient-clinical-private').remove([path]);$('clinicalFileStatus').textContent='Arquivo enviado, mas não foi vinculado: '+error.message;return;}e.target.reset();$('clinicalFileStatus').textContent='Anexo salvo com segurança.';await loadClinicalFiles();};
 async function openClinicalFile(id){const {data:r,error}=await sb.from('patient_clinical_attachments').select('storage_path,file_name').eq('id',id).single();if(error||!r){alert('Não foi possível localizar o anexo.');return;}const {data:link,error:linkErr}=await sb.storage.from('patient-clinical-private').createSignedUrl(r.storage_path,60);if(linkErr){alert('Não foi possível abrir: '+linkErr.message);return;}window.open(link.signedUrl,'_blank','noopener');}
-$('clinicalPrint').onclick=async()=>{if(!clinicalPatientId)return;const p=data.patients.find(x=>x.id===clinicalPatientId);const [{data:a},{data:ev},{data:files}]=await Promise.all([sb.from('patient_assessments').select('*').eq('patient_id',clinicalPatientId).maybeSingle(),sb.from('patient_evolutions').select('*').eq('patient_id',clinicalPatientId).order('evolution_date'),sb.from('patient_clinical_attachments').select('file_name,file_type,description,created_at').eq('patient_id',clinicalPatientId).order('created_at')]);const section=(title,val)=>val?`<h3>${title}</h3><p>${esc(val).replace(/\n/g,'<br>')}</p>`:'';const w=window.open('','_blank');if(!w)return;w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Prontuário - ${esc(p.name)}</title><style>body{font:14px Arial;color:#222;padding:28px;max-width:900px;margin:auto}h1,h2{color:#8b6b2e}h3{border-bottom:1px solid #ccc;padding-bottom:5px;margin-top:24px}p{white-space:normal;line-height:1.5}.entry{page-break-inside:avoid;border-bottom:1px solid #ddd;padding:10px 0}.sign{margin-top:70px;text-align:center}@media print{button{display:none}}</style></head><body><button onclick="window.print()">Imprimir / Salvar PDF</button><h1>PRONTUÁRIO FISIOTERAPÊUTICO</h1><h2>${esc(p.name)}</h2><p>Telefone: ${esc(p.phone||'Não informado')} · Nascimento: ${esc(p.birth||'Não informado')}</p>${section('Queixa principal',a?.chief_complaint)}${section('Anamnese',a?.anamnesis)}${section('Histórico clínico',a?.clinical_history)}${section('Avaliação física e funcional',a?.physical_assessment)}${section('Objetivos terapêuticos',a?.treatment_goals)}${section('Plano de tratamento',a?.treatment_plan)}<h3>Evoluções por atendimento</h3>${(ev||[]).map(x=>`<div class="entry"><b>${new Date(x.evolution_date).toLocaleString('pt-BR')}</b>${section('Registro clínico',x.content)}${section('Procedimentos',x.procedures)}${section('Resposta',x.response)}${section('Evolução observada',x.progress)}${section('Próxima conduta',x.next_plan)}</div>`).join('')||'<p>Sem evoluções registradas.</p>'}<h3>Anexos vinculados</h3><ul>${(files||[]).map(f=>`<li>${esc(f.file_name)} · ${esc(f.file_type)} ${esc(f.description||'')}</li>`).join('')}</ul><div class="sign">____________________________________<br>${esc(professionalProfile?.display_name||currentAccess?.display_name||'Fisioterapeuta')}<br>CREFITO: ${esc(professionalProfile?.crefito||currentAccess?.crefito||'Não informado')}<br>Assinatura do profissional</div></body></html>`);w.document.close();};
+$('clinicalPrint').onclick=async()=>{
+ if(!clinicalPatientId)return;
+ const p=data.patients.find(x=>x.id===clinicalPatientId);
+ const [{data:a},{data:ev},{data:files}]=await Promise.all([
+  sb.from('patient_assessments').select('*').eq('patient_id',clinicalPatientId).maybeSingle(),
+  sb.from('patient_evolutions').select('*').eq('patient_id',clinicalPatientId).order('evolution_date'),
+  sb.from('patient_clinical_attachments').select('file_name,file_type,description,created_at').eq('patient_id',clinicalPatientId).order('created_at')
+ ]);
+ const returnUrl=window.location.href.split('#')[0];
+ const section=(title,val)=>val?`<h3>${title}</h3><p>${esc(val).replace(/\n/g,'<br>')}</p>`:'';
+ const w=window.open('','_blank');
+ if(!w){alert('O navegador bloqueou a abertura do relatório. Permita pop-ups para este site e tente novamente.');return;}
+ const entries=(ev||[]).map(x=>{
+  const structured=Boolean(x.procedures||x.response||x.progress||x.next_plan||x.notes);
+  const body=structured
+   ? `${section('Condição / relato',x.subjective)}${section('Procedimentos',x.procedures)}${section('Resposta',x.response)}${section('Evolução observada',x.progress)}${section('Próxima conduta',x.next_plan)}${section('Observações',x.notes)}`
+   : section('Registro clínico',x.content);
+  return `<div class="entry"><b>${new Date(x.evolution_date).toLocaleString('pt-BR')}</b>${body}</div>`;
+ }).join('')||'<p>Sem evoluções registradas.</p>';
+ w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prontuário - ${esc(p.name)}</title><style>
+ body{font:14px Arial,sans-serif;color:#222;padding:28px;max-width:900px;margin:auto}
+ h1,h2{color:#8b6b2e}h3{border-bottom:1px solid #ccc;padding-bottom:5px;margin-top:24px}
+ p{line-height:1.5;white-space:normal}.entry{page-break-inside:avoid;border-bottom:1px solid #ddd;padding:10px 0}
+ .toolbar{position:sticky;top:0;background:#fff;padding:10px 0 16px;display:flex;gap:10px;flex-wrap:wrap;border-bottom:1px solid #ddd;margin-bottom:20px}
+ button,a.back{font-size:14px;padding:11px 15px;border:0;border-radius:8px;background:#222;color:#fff;text-decoration:none;cursor:pointer}
+ .sign{margin-top:65px;text-align:center}
+ @media print{.toolbar{display:none}body{padding:0}}
+ </style></head><body>
+ <div class="toolbar"><button onclick="window.print()">Imprimir / Salvar PDF</button><button onclick="if(window.opener){window.close()}else{window.location.href=${JSON.stringify(returnUrl)}}">Voltar ao VGB</button></div>
+ <h1>PRONTUÁRIO FISIOTERAPÊUTICO</h1><h2>${esc(p.name)}</h2>
+ <p>Telefone: ${esc(p.phone||'Não informado')} · Nascimento: ${esc(p.birth||'Não informado')}</p>
+ ${section('Queixa principal',a?.chief_complaint)}${section('Anamnese',a?.anamnesis)}
+ ${section('Histórico clínico',a?.clinical_history)}${section('Avaliação física e funcional',a?.physical_assessment)}
+ ${section('Objetivos terapêuticos',a?.treatment_goals)}${section('Plano de tratamento',a?.treatment_plan)}
+ <h3>Evoluções por atendimento</h3>${entries}
+ <h3>Anexos vinculados</h3><ul>${(files||[]).map(f=>`<li>${esc(f.file_name)} · ${esc(f.file_type)} ${esc(f.description||'')}</li>`).join('')}</ul>
+ <div class="sign">____________________________________<br>${esc(professionalProfile?.display_name||currentAccess?.display_name||'Fisioterapeuta')}<br>CREFITO: ${esc(professionalProfile?.crefito||currentAccess?.crefito||'Não informado')}<br>Assinatura do profissional</div>
+ </body></html>`);
+ w.document.close();
+};
 
 async function newAgreement(id){
  const p=data.patients.find(x=>x.id===id);
