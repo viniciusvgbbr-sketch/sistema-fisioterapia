@@ -1184,10 +1184,13 @@ $('clinicalPrint').onclick=async()=>{
  }).join('')||'<p>Sem evoluções registradas.</p>';
  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prontuário - ${esc(p.name)}</title><style>
  body{font:14px Arial,sans-serif;color:#222;padding:28px;max-width:900px;margin:auto}
- .report-brand{display:flex;align-items:center;gap:18px;padding-bottom:16px;margin-bottom:18px;border-bottom:2px solid #8b6b2e}
- .report-brand img{max-width:150px;max-height:90px;object-fit:contain}
- .report-brand .brand-text{flex:1}.report-brand .brand-text strong{display:block;font-size:18px;color:#8b6b2e}
- .report-brand .brand-text span{display:block;color:#666;margin-top:4px}
+ .report-brand{display:flex;align-items:center;gap:22px;padding:18px 20px;margin:0 0 24px;background:#faf8f2;border:1px solid #e6dcc4;border-left:5px solid #8b6b2e;border-radius:12px;break-inside:avoid}
+ .report-brand img{display:block;width:170px;height:112px;flex:0 0 170px;object-fit:contain;background:#fff;border:1px solid #eee5d4;border-radius:9px;padding:7px;box-sizing:border-box}
+ .report-brand .brand-text{flex:1;min-width:0}.report-brand .brand-text strong{display:block;font-size:21px;line-height:1.25;color:#76551f;font-weight:700}
+ .report-brand .brand-text span{display:block;color:#555;margin-top:6px;font-size:13px}
+ .report-brand .brand-text .brand-kicker{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#8b6b2e;font-weight:700;margin:0 0 7px}
+ @media(max-width:600px){.report-brand{gap:12px;padding:12px}.report-brand img{width:112px;height:92px;flex-basis:112px}.report-brand .brand-text strong{font-size:16px}}
+ @media print{.report-brand{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
  h1,h2{color:#8b6b2e}h3{border-bottom:1px solid #ccc;padding-bottom:5px;margin-top:24px}
  p{line-height:1.5;white-space:normal}.entry{page-break-inside:avoid;border-bottom:1px solid #ddd;padding:10px 0}
  .toolbar{position:sticky;top:0;background:#fff;padding:10px 0 16px;display:flex;gap:10px;flex-wrap:wrap;border-bottom:1px solid #ddd;margin-bottom:20px}
@@ -1196,7 +1199,7 @@ $('clinicalPrint').onclick=async()=>{
  @media print{.toolbar{display:none}body{padding:0}}
  </style></head><body>
  <div class="toolbar"><button onclick="window.print()">Imprimir / Salvar PDF</button><a class="back" href="${returnUrl}" target="_self">Voltar ao VGB</a></div>
- <header class="report-brand">${logoUrl?`<img id="professionalReportLogo" src="${logoUrl}" alt="Logo profissional" onerror="this.style.display='none'">`:''}<div class="brand-text"><strong>${esc(prof.display_name||currentAccess?.display_name||'Fisioterapeuta')}</strong>${prof.clinic_name?`<span>${esc(prof.clinic_name)}</span>`:''}<span>CREFITO: ${esc(prof.crefito||currentAccess?.crefito||'Não informado')}</span></div></header>
+ <header class="report-brand">${logoUrl?`<img id="professionalReportLogo" src="${logoUrl}" alt="Logo profissional" onerror="this.style.display='none'">`:''}<div class="brand-text"><span class="brand-kicker">Identificação profissional</span><strong>${esc(prof.display_name||currentAccess?.display_name||'Fisioterapeuta')}</strong>${prof.clinic_name?`<span>${esc(prof.clinic_name)}</span>`:''}<span>CREFITO: ${esc(prof.crefito||currentAccess?.crefito||'Não informado')}</span></div></header>
  <h1>PRONTUÁRIO FISIOTERAPÊUTICO</h1><h2>${esc(p.name)}</h2>
  <p>Telefone: ${esc(p.phone||'Não informado')} · Nascimento: ${esc(p.birth||'Não informado')}</p>
  ${section('Queixa principal',a?.chief_complaint)}${section('Anamnese',a?.anamnesis)}
