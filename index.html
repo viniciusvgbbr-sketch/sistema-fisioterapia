@@ -920,7 +920,7 @@ async function logoutCurrentUser(){authRunToken++;await sb.auth.signOut();clearU
 function clearUserScopedState(){
  data={patients:[],sessions:[],payments:[],recoveries:[],expenses:[],cycles:[]};
  user=null;currentAccess=null;professionalProfile=null;activeAppUserId=null;
- clinicalPatientId=null;clinicalAssessmentId=null;clinicalEditingEvolutionId=null;
+ clinicalPatientId=null;clinicalAssessmentId=null;
  // Se o logout ocorrer dentro de um prontuario aberto, openClinicalRecord()
  // terá ocultado o painel que contém a lista. Reexibimos esse painel aqui
  // para que a próxima conta nunca encontre a página Evolução vazia.
@@ -1124,7 +1124,7 @@ let clinicalEditingEvolutionId=null;
 function clinicalSetTab(tab){['assessment','evolutions','files'].forEach(k=>{$('clinical'+(k==='assessment'?'Assessment':k==='evolutions'?'Evolutions':'Files')+'Panel').classList.toggle('hidden',k!==tab);document.querySelector(`[data-clinical-tab="${k}"]`)?.classList.toggle('active',k===tab);});}
 document.querySelectorAll('[data-clinical-tab]').forEach(b=>b.addEventListener('click',()=>clinicalSetTab(b.dataset.clinicalTab)));
 $('clinicalSearch').oninput=renderClinicalPatients;
-$('clinicalBack').onclick=()=>{$('clinicalRecord').classList.add('hidden');$('clinicalPatientList').parentElement.classList.remove('hidden');clinicalPatientId=null;};
+$('clinicalBack').onclick=()=>{$('clinicalRecord').classList.add('hidden');$('clinicalPatientList').parentElement.classList.remove('hidden');clinicalPatientId=null;resetClinicalEvolutionEditor();};
 function renderClinicalPatients(){
  if(!user||currentAccess?.role!=='professional'||currentAccess?.status!=='approved'){$('clinicalPatientList').innerHTML='<p class="error">Acesso exclusivo a fisioterapeutas aprovados.</p>';return;}
  const q=($('clinicalSearch').value||'').trim().toLocaleLowerCase('pt-BR');
@@ -1143,10 +1143,12 @@ async function loadClinicalAssessment(){
 }
 $('clinicalAssessmentForm').onsubmit=async e=>{e.preventDefault();if(!clinicalPatientId)return;const row={patient_id:clinicalPatientId,professional_id:user.id,chief_complaint:$('caComplaint').value.trim(),anamnesis:$('caAnamnesis').value.trim(),clinical_history:$('caHistory').value.trim(),physical_assessment:$('caExam').value.trim(),treatment_goals:$('caGoals').value.trim(),treatment_plan:$('caPlan').value.trim(),updated_at:new Date().toISOString()};const q=clinicalAssessmentId?sb.from('patient_assessments').update(row).eq('id',clinicalAssessmentId):sb.from('patient_assessments').insert(row).select('id').single();const {data:r,error}=await q;if(error){$('clinicalAssessmentStatus').textContent='Não foi possível salvar: '+error.message;return;}if(r?.id)clinicalAssessmentId=r.id;$('clinicalAssessmentStatus').textContent='Avaliação salva com sucesso.';};
 async function loadClinicalEvolutions(){
- const box=$('clinicalEvolutionHistory');box.innerHTML='<p class="muted">Carregando...</p>';const {data:rows,error}=await sb.from('patient_evolutions').select('*').eq('patient_id',clinicalPatientId).is('deleted_at',null).order('evolution_date',{ascending:false});if(error){box.innerHTML='<p class="error">'+esc(error.message)+'</p>';return;}
+ const box=$('clinicalEvolutionHistory');box.innerHTML='<p class="muted">Carregando...</p>';
+ const {data:rows,error}=await sb.from('patient_evolutions').select('*').eq('patient_id',clinicalPatientId).is('deleted_at',null).order('evolution_date',{ascending:false});
+ if(error){box.innerHTML='<p class="error">'+esc(error.message)+'</p>';return;}
  $('cfEvolution').innerHTML='<option value="">Avaliação geral / paciente</option>'+(rows||[]).map(r=>`<option value="${r.id}">${new Date(r.evolution_date).toLocaleString('pt-BR')}</option>`).join('');
  box.innerHTML=(rows||[]).map(r=>{
-  const structured=Boolean(r.procedures||r.response||r.progress||r.next_plan||r.notes);
+  const structured=Boolean(r.subjective||r.procedures||r.response||r.progress||r.next_plan||r.notes);
   const body=structured
    ? `${r.subjective?`<p><b>Condição / relato:</b> ${esc(r.subjective)}</p>`:''}${r.procedures?`<p><b>Procedimentos:</b> ${esc(r.procedures)}</p>`:''}${r.response?`<p><b>Resposta:</b> ${esc(r.response)}</p>`:''}${r.progress?`<p><b>Evolução observada:</b> ${esc(r.progress)}</p>`:''}${r.next_plan?`<p><b>Próxima conduta:</b> ${esc(r.next_plan)}</p>`:''}${r.notes?`<p><b>Observações:</b> ${esc(r.notes)}</p>`:''}`
    : `<p><b>Registro clínico:</b> ${esc(r.content||'')}</p>`;
@@ -1164,10 +1166,10 @@ function resetClinicalEvolutionEditor(){
 $('clinicalEvolutionCancelEdit').onclick=resetClinicalEvolutionEditor;
 async function editClinicalEvolution(id){
  const {data:r,error}=await sb.from('patient_evolutions').select('*').eq('id',id).eq('patient_id',clinicalPatientId).is('deleted_at',null).single();
- if(error||!r){alert('Não foi possível carregar esta evolução para edição: '+(error?.message||''));return;}
+ if(error||!r){alert('Não foi possível carregar a evolução: '+(error?.message||'registro não encontrado'));return;}
  clinicalEditingEvolutionId=id;
- const localDate=new Date(r.evolution_date);localDate.setMinutes(localDate.getMinutes()-localDate.getTimezoneOffset());
- $('ceDate').value=localDate.toISOString().slice(0,16);
+ const d=new Date(r.evolution_date);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+ $('ceDate').value=d.toISOString().slice(0,16);
  $('ceSession').value=r.session_id||'';
  $('ceSubjective').value=r.subjective||'';
  $('ceProcedures').value=r.procedures||'';
@@ -1177,38 +1179,36 @@ async function editClinicalEvolution(id){
  $('ceNotes').value=r.notes||'';
  $('clinicalEvolutionSubmit').textContent='Salvar alterações';
  $('clinicalEvolutionCancelEdit').classList.remove('hidden');
- $('clinicalEvolutionStatus').textContent='Editando evolução existente. O histórico de auditoria será preservado.';
+ $('clinicalEvolutionStatus').textContent='Editando evolução existente.';
  $('clinicalEvolutionForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function deleteClinicalEvolution(id){
- const reason=prompt('Informe o motivo da exclusão (mínimo 5 caracteres). O registro será ocultado do histórico, mas preservado na auditoria:');
+ const reason=prompt('Informe o motivo da exclusão (mínimo 5 caracteres). O registro será preservado na auditoria:');
  if(reason===null)return;
- if(reason.trim().length<5){alert('Informe um motivo com pelo menos 5 caracteres.');return;}
+ if(reason.trim().length<5){alert('O motivo precisa ter pelo menos 5 caracteres.');return;}
  if(!confirm('Confirmar exclusão lógica desta evolução? O registro não será apagado definitivamente.'))return;
- const {error}=await sb.from('patient_evolutions').update({
-  deleted_at:new Date().toISOString(),deleted_by:user.id,deletion_reason:reason.trim()
- }).eq('id',id).eq('patient_id',clinicalPatientId).is('deleted_at',null);
+ const {data,error}=await sb.rpc('vgb_soft_delete_patient_evolution',{p_evolution_id:id,p_reason:reason.trim()});
  if(error){alert('Não foi possível excluir: '+error.message);return;}
  if(clinicalEditingEvolutionId===id)resetClinicalEvolutionEditor();
  await loadClinicalEvolutions();
- alert('Evolução excluída do histórico ativo. A auditoria foi preservada.');
+ alert('Evolução excluída do histórico ativo. O registro e a auditoria foram preservados.');
 }
 $('clinicalEvolutionForm').onsubmit=async e=>{
  e.preventDefault();if(!clinicalPatientId)return;
  const dt=$('ceDate').value;if(!dt){$('clinicalEvolutionStatus').textContent='Informe data e hora.';return;}
  const procedures=$('ceProcedures').value.trim();if(!procedures){$('clinicalEvolutionStatus').textContent='Informe as técnicas e procedimentos.';return;}
- const content=[['Condição / relato',$('ceSubjective').value],['Procedimentos',procedures],['Resposta',$('ceResponse').value],['Evolução',$('ceProgress').value],['Próxima conduta',$('ceNextPlan').value],['Observações',$('ceNotes').value]].filter(x=>x[1].trim()).map(x=>x[0]+': '+x[1].trim()).join('\n\n');
- const row={patient_id:clinicalPatientId,professional_id:user.id,evolution_date:new Date(dt).toISOString(),content,session_id:$('ceSession').value||null,subjective:$('ceSubjective').value.trim(),procedures,response:$('ceResponse').value.trim(),progress:$('ceProgress').value.trim(),next_plan:$('ceNextPlan').value.trim(),notes:$('ceNotes').value.trim()};
- const wasEditing=Boolean(clinicalEditingEvolutionId);
- let result;
+ const subjective=$('ceSubjective').value.trim(),response=$('ceResponse').value.trim(),progress=$('ceProgress').value.trim(),nextPlan=$('ceNextPlan').value.trim(),notes=$('ceNotes').value.trim();
+ const content=[['Condição / relato',subjective],['Procedimentos',procedures],['Resposta',response],['Evolução observada',progress],['Próxima conduta',nextPlan],['Observações',notes]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join('\n\n');
+ const row={patient_id:clinicalPatientId,professional_id:user.id,evolution_date:new Date(dt).toISOString(),content,session_id:$('ceSession').value||null,subjective,procedures,response,progress,next_plan:nextPlan,notes};
+ let error;
  if(clinicalEditingEvolutionId){
-  result=await sb.from('patient_evolutions').update(row).eq('id',clinicalEditingEvolutionId).eq('patient_id',clinicalPatientId).select('id').single();
+  ({error}=await sb.from('patient_evolutions').update(row).eq('id',clinicalEditingEvolutionId).eq('patient_id',clinicalPatientId));
  }else{
-  result=await sb.from('patient_evolutions').insert(row);
+  ({error}=await sb.from('patient_evolutions').insert(row));
  }
- if(result.error){$('clinicalEvolutionStatus').textContent='Erro ao salvar: '+result.error.message;return;}
+ if(error){$('clinicalEvolutionStatus').textContent='Erro ao salvar: '+error.message;return;}
  resetClinicalEvolutionEditor();
- $('clinicalEvolutionStatus').textContent=wasEditing?'Evolução atualizada.':'Evolução registrada.';
+ $('clinicalEvolutionStatus').textContent='Evolução salva com sucesso.';
  await loadClinicalEvolutions();
 };
 function setClinicalDate(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('ceDate').value=d.toISOString().slice(0,16);}setClinicalDate();
@@ -1220,7 +1220,7 @@ $('clinicalPrint').onclick=async()=>{
  const p=data.patients.find(x=>x.id===clinicalPatientId);
  const [{data:a},{data:ev},{data:files}]=await Promise.all([
   sb.from('patient_assessments').select('*').eq('patient_id',clinicalPatientId).maybeSingle(),
-  sb.from('patient_evolutions').select('*').eq('patient_id',clinicalPatientId).order('evolution_date'),
+  sb.from('patient_evolutions').select('*').eq('patient_id',clinicalPatientId).is('deleted_at',null).order('evolution_date'),
   sb.from('patient_clinical_attachments').select('file_name,file_type,description,created_at').eq('patient_id',clinicalPatientId).order('created_at')
  ]);
  const returnUrl=window.location.href.split('#')[0];
