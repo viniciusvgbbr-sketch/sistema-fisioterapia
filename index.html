@@ -1448,7 +1448,7 @@ function receiptDocumentStyles(){
 async function createReceiptVerification(type,id){
  const {data,error}=await sb.functions.invoke('receipt-verify',{body:{action:'create',document_type:type,document_id:id}});
  if(error||!data?.token)throw new Error(data?.error||error?.message||'Não foi possível gerar o código de validação.');
- return `${SUPABASE_URL}/functions/v1/receipt-verify?token=${encodeURIComponent(data.token)}`;
+ return `${window.location.origin}/validar-comprovante.html?token=${encodeURIComponent(data.token)}`;
 }
 function receiptQrBlock(){
  return `<section class="receipt-verification"><div><b>Verifique a autenticidade</b><span>Escaneie o QR Code para consultar a validade deste comprovante.</span></div><div id="receiptQr" class="receipt-qr"></div></section>`;
