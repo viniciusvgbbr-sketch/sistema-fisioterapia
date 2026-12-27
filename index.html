@@ -1438,41 +1438,56 @@ function receiptDocumentStyles(){
  .receipt-brand-text span:not(.kicker){display:block;color:#555;margin-top:6px;font-size:13px}
  h1{color:#9b7837;margin:0 0 8px;font-size:23px}h2{font-size:19px;margin:20px 0}
  .receipt-meta{line-height:1.7}.signature{margin-top:48px;line-height:1.5}
+ .receipt-verification{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:30px;padding:16px;border:1px dashed #b9a477;border-radius:10px;break-inside:avoid}
+ .receipt-verification b,.receipt-verification span{display:block}.receipt-verification span{font-size:12px;color:#666;margin-top:5px;max-width:320px;line-height:1.4}
+ .receipt-qr{width:132px;height:132px;display:grid;place-items:center;background:#fff;padding:4px;flex:0 0 132px}.receipt-qr img{width:124px;height:124px}
  @media(max-width:600px){body{padding:10px}.r{padding:14px}.receipt-brand{gap:10px;padding:10px}.receipt-logo{width:112px;height:92px;flex-basis:112px}.receipt-brand-text strong{font-size:16px}.toolbar button,.toolbar a{flex:1;text-align:center}}
  @media print{body{padding:0;background:#fff}.toolbar{display:none}.r{border:0;border-radius:0;max-width:none;padding:12px}.receipt-brand{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
  </style>`;
 }
-function receipt(id){
+async function createReceiptVerification(type,id){
+ const {data,error}=await sb.functions.invoke('receipt-verify',{body:{action:'create',document_type:type,document_id:id}});
+ if(error||!data?.token)throw new Error(data?.error||error?.message||'Não foi possível gerar o código de validação.');
+ return `${SUPABASE_URL}/functions/v1/receipt-verify?token=${encodeURIComponent(data.token)}`;
+}
+function receiptQrBlock(){
+ return `<section class="receipt-verification"><div><b>Verifique a autenticidade</b><span>Escaneie o QR Code para consultar a validade deste comprovante.</span></div><div id="receiptQr" class="receipt-qr"></div></section>`;
+}
+function renderReceiptQr(win,url){
+ const node=win.document.getElementById('receiptQr');
+ if(!node)return;
+ if(!win.QRCode){node.textContent='QR indisponível';return;}
+ new win.QRCode(node,{text:url,width:124,height:124,colorDark:'#111111',colorLight:'#ffffff',correctLevel:win.QRCode.CorrectLevel.M});
+}
+async function receipt(id){
  const p=data.payments.find(x=>x.id===id);
- if(!p){recoveryReceipt(id);return;}
+ if(!p){await recoveryReceipt(id);return;}
  const w=window.open('','_blank');
  if(!w)return;
  const brand=getProfessionalReceiptBrand();
  const returnUrl=window.location.href.split('#')[0];
- w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recibo</title>${receiptDocumentStyles()}</head><body>
+ w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recibo</title>${receiptDocumentStyles()}<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script></head><body>
  <div class="toolbar"><a class="secondary" href="${returnUrl}" target="_self">← Voltar ao sistema</a><button onclick="window.print()">Imprimir / Salvar PDF</button></div>
  <div class="r">${brand.html}<h1>RECIBO DE PAGAMENTO</h1>
- <p class="receipt-meta">Recibo nº ${esc(p.id.slice(0,8).toUpperCase())}<br>Recebi de <b>${esc(patientName(p.patient))}</b> a importância de <b>${money(p.value)}</b>.<br>Referente a: ${esc(p.desc||'Serviços de fisioterapia')}<br>Data: ${new Date(p.date+'T12:00:00').toLocaleDateString('pt-BR')} · Forma: ${esc(p.method)}</p>
- <div class="signature">__________________________________<br>${esc(brand.name)}<br>CREFITO: ${esc(brand.crefito||'Não informado')}</div></div></body></html>`);
+ <p class="receipt-meta">Recibo nº ${esc(p.id.slice(0,8).toUpperCase())}<br>Recebi de <b>${esc(patientName(p.patient))}</b> a importância de <b>${money(p.value)}</b>.<br>Referente a: ${esc(p.desc||'Serviços de fisioterapia')}<br>Data: ${new Date(p.date+'T12:00:00').toLocaleDateString('pt-BR')} · Forma: ${esc(p.method)}<br>Situação: ${esc(p.status||'Não informada')}</p>
+ <div class="signature">__________________________________<br>${esc(brand.name)}<br>CREFITO: ${esc(brand.crefito||'Não informado')}</div>${receiptQrBlock()}</div></body></html>`);
  w.document.close();
- const logo=w.document.querySelector('.receipt-logo');
- if(logo&&!logo.complete){logo.onload=()=>{};logo.onerror=()=>{};}
+ try{const verifyUrl=await createReceiptVerification('payment',id);const wait=()=>new Promise(resolve=>{let n=0;const timer=setInterval(()=>{if(w.closed||w.QRCode||n++>30){clearInterval(timer);resolve();}},100);});await wait();if(!w.closed)renderReceiptQr(w,verifyUrl);}catch(err){const node=w.document.getElementById('receiptQr');if(node)node.textContent='Validação indisponível';console.error(err);}
 }
-function recoveryReceipt(id){
+async function recoveryReceipt(id){
  const r=data.recoveries.find(x=>x.id===id);
  if(!r)return;
  const w=window.open('','_blank');
  if(!w)return;
  const brand=getProfessionalReceiptBrand();
  const returnUrl=window.location.href.split('#')[0];
- w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recibo Recovery</title>${receiptDocumentStyles()}</head><body>
+ w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recibo Recovery</title>${receiptDocumentStyles()}<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script></head><body>
  <div class="toolbar"><a class="secondary" href="${returnUrl}" target="_self">← Voltar ao sistema</a><button onclick="window.print()">Imprimir / Salvar PDF</button></div>
  <div class="r">${brand.html}<h1>RECIBO DE PAGAMENTO</h1>
- <p class="receipt-meta">Recibo nº ${esc(r.id.slice(0,8).toUpperCase())}<br>Recebi de <b>${esc(r.name)}</b> a importância de <b>${money(r.value)}</b>.<br>Referente a: ${esc(r.desc||'Atendimento Recovery')}<br>Data: ${new Date(r.date+'T12:00:00').toLocaleDateString('pt-BR')} · Forma: ${esc(r.method)}</p>
- <div class="signature">__________________________________<br>${esc(brand.name)}<br>CREFITO: ${esc(brand.crefito||'Não informado')}</div></div></body></html>`);
+ <p class="receipt-meta">Recibo nº ${esc(r.id.slice(0,8).toUpperCase())}<br>Recebi de <b>${esc(r.name)}</b> a importância de <b>${money(r.value)}</b>.<br>Referente a: ${esc(r.desc||'Atendimento Recovery')}<br>Data: ${new Date(r.date+'T12:00:00').toLocaleDateString('pt-BR')} · Forma: ${esc(r.method)}<br>Situação: ${esc(r.status||'Não informada')}</p>
+ <div class="signature">__________________________________<br>${esc(brand.name)}<br>CREFITO: ${esc(brand.crefito||'Não informado')}</div>${receiptQrBlock()}</div></body></html>`);
  w.document.close();
- const logo=w.document.querySelector('.receipt-logo');
- if(logo&&!logo.complete){logo.onload=()=>{};logo.onerror=()=>{};}
+ try{const verifyUrl=await createReceiptVerification('recovery',id);let n=0;await new Promise(resolve=>{const timer=setInterval(()=>{if(w.closed||w.QRCode||n++>30){clearInterval(timer);resolve();}},100);});if(!w.closed)renderReceiptQr(w,verifyUrl);}catch(err){const node=w.document.getElementById('receiptQr');if(node)node.textContent='Validação indisponível';console.error(err);}
 }
 $('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-fisioterapia.json';a.click();URL.revokeObjectURL(a.href)};
 (function init(){if(SUPABASE_URL.startsWith('http')&&SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_')){sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);sb.auth.onAuthStateChange((event,session)=>{
