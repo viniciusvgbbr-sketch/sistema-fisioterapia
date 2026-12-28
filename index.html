@@ -1240,7 +1240,7 @@ $('clinicalPrint').onclick=async()=>{
    : section('Registro clínico',x.content);
   return `<div class="entry"><b>${new Date(x.evolution_date).toLocaleString('pt-BR')}</b>${body}</div>`;
  }).join('')||'<p>Sem evoluções registradas.</p>';
- w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prontuário - ${esc(p.name)}</title><style>
+ w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prontuário - ${esc(p.name)}</title><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script><style>
  body{font:14px Arial,sans-serif;color:#222;padding:28px;max-width:900px;margin:auto}
  .report-brand{display:flex;align-items:center;gap:22px;padding:18px 20px;margin:0 0 24px;background:#faf8f2;border:1px solid #e6dcc4;border-left:5px solid #8b6b2e;border-radius:12px;break-inside:avoid}
  .report-brand img{display:block;width:220px;height:145px;flex:0 0 220px;object-fit:contain;object-position:center;background:#fff;border:1px solid #eee5d4;border-radius:9px;padding:0;box-sizing:border-box}
@@ -1254,6 +1254,7 @@ $('clinicalPrint').onclick=async()=>{
  .toolbar{position:sticky;top:0;background:#fff;padding:10px 0 16px;display:flex;gap:10px;flex-wrap:wrap;border-bottom:1px solid #ddd;margin-bottom:20px}
  button,a.back{font-size:14px;padding:11px 15px;border:0;border-radius:8px;background:#222;color:#fff;text-decoration:none;cursor:pointer}
  .sign{margin-top:65px;text-align:center}
+ .record-verification{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:30px;padding:16px;border:1px dashed #b9a477;border-radius:10px;break-inside:avoid}.record-verification b,.record-verification span{display:block}.record-verification span{font-size:12px;color:#666;margin-top:5px;max-width:340px;line-height:1.4}.record-qr{width:132px;height:132px;display:grid;place-items:center;background:#fff;padding:4px;flex:0 0 132px}.record-qr img{width:124px;height:124px}
  @media print{.toolbar{display:none}body{padding:0}}
  </style></head><body>
  <div class="toolbar"><button onclick="window.print()">Imprimir / Salvar PDF</button><a class="back" href="${returnUrl}" target="_self">Voltar ao VGB</a></div>
@@ -1266,6 +1267,7 @@ $('clinicalPrint').onclick=async()=>{
  <h3>Evoluções por atendimento</h3>${entries}
  <h3>Anexos vinculados</h3><ul>${(files||[]).map(f=>`<li>${esc(f.file_name)} · ${esc(f.file_type)} ${esc(f.description||'')}</li>`).join('')}</ul>
  <div class="sign">____________________________________<br>${esc(professionalProfile?.display_name||currentAccess?.display_name||'Fisioterapeuta')}<br>CREFITO: ${esc(professionalProfile?.crefito||currentAccess?.crefito||'Não informado')}<br>Assinatura do profissional</div>
+ <section class="record-verification"><div><b>Verifique a autenticidade</b><span>Escaneie o QR Code para consultar a emissão deste prontuário. A impressão digital abaixo identifica a versão emitida.</span><small style="display:block;margin-top:8px;color:#555;overflow-wrap:anywhere">SHA-256: <span id="clinicalRecordFingerprint">Gerando...</span></small></div><div id="clinicalRecordQr" class="record-qr">Gerando código...</div></section>
  </body></html>`);
  w.document.close();
  const reportLogo=w.document.getElementById('professionalReportLogo');
@@ -1276,6 +1278,19 @@ $('clinicalPrint').onclick=async()=>{
    setTimeout(resolve,2500);
   });
  }
+ try{
+  let attempts=0;
+  await new Promise(resolve=>{const timer=setInterval(()=>{if(w.closed||w.QRCode||attempts++>40){clearInterval(timer);resolve();}},100);});
+  if(w.closed)return;
+  const {data:verification,error:verificationError}=await sb.functions.invoke('clinical-record-verify',{body:{patient_id:clinicalPatientId}});
+  if(verificationError||!verification?.token)throw new Error(verification?.error||verificationError?.message||'Não foi possível gerar o código.');
+  const qrUrl=`${window.location.origin}/validar-prontuario.html?token=${encodeURIComponent(verification.token)}`;
+  const fingerprintNode=w.document.getElementById('clinicalRecordFingerprint');
+  if(fingerprintNode)fingerprintNode.textContent=verification.fingerprint||'Indisponível';
+  const qrNode=w.document.getElementById('clinicalRecordQr');
+  if(qrNode&&w.QRCode)new w.QRCode(qrNode,{text:qrUrl,width:124,height:124,colorDark:'#111111',colorLight:'#ffffff',correctLevel:w.QRCode.CorrectLevel.M});
+  else if(qrNode)qrNode.textContent='QR indisponível';
+ }catch(err){const qrNode=w.document.getElementById('clinicalRecordQr');if(qrNode)qrNode.textContent='Validação indisponível';console.error('Validação do prontuário:',err);}
 };
 
 async function newAgreement(id){
