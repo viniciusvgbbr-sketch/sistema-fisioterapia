@@ -1294,15 +1294,26 @@ $('clinicalPrint').onclick=async()=>{
   await new Promise((resolve,reject)=>{const timer=setInterval(()=>{if(w.closed){clearInterval(timer);reject(new Error('Janela do prontuário fechada.'));}else if(w.html2pdf){clearInterval(timer);resolve();}else if(pdfAttempts++>60){clearInterval(timer);reject(new Error('Gerador de PDF não carregou. Verifique a conexão e tente novamente.'));}},100);});
   const toolbar=w.document.getElementById('reportToolbar');
   if(toolbar)toolbar.style.display='none';
-  const pdfBlob=await w.html2pdf().set({
+  const pdfOutput=await w.html2pdf().set({
     margin:10,
     image:{type:'jpeg',quality:0.96},
     html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false},
     jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
     pagebreak:{mode:['css','legacy']}
   }).from(w.document.body).outputPdf('blob');
-  if(!(pdfBlob instanceof Blob)||pdfBlob.size<1000)throw new Error('O PDF gerado está vazio ou inválido.');
-  const digest=await crypto.subtle.digest('SHA-256',await pdfBlob.arrayBuffer());
+  // O html2pdf roda na janela do prontuario (w). Um Blob valido dessa janela
+  // pode falhar em `instanceof Blob` no contexto da janela principal.
+  // Convertemos pelos bytes para um Blob local e validamos a assinatura PDF.
+  if(!pdfOutput || typeof pdfOutput.arrayBuffer!=='function' || typeof pdfOutput.size!=='number'){
+    const tipo=pdfOutput===null?'null':Object.prototype.toString.call(pdfOutput);
+    throw new Error('O gerador nao retornou um Blob legivel ('+tipo+').');
+  }
+  const pdfBytes=new Uint8Array(await pdfOutput.arrayBuffer());
+  if(pdfBytes.byteLength<1000)throw new Error('O PDF gerado esta vazio ('+pdfBytes.byteLength+' bytes).');
+  const pdfSignature=String.fromCharCode(...pdfBytes.slice(0,5));
+  if(pdfSignature!=='%PDF-')throw new Error('O arquivo gerado nao possui assinatura PDF valida.');
+  const pdfBlob=new Blob([pdfBytes],{type:'application/pdf'});
+  const digest=await crypto.subtle.digest('SHA-256',pdfBytes);
   const pdfHash=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
   const {data:finalized,error:finalizeError}=await sb.functions.invoke('clinical-record-verify',{body:{action:'finalize_pdf',token:verification.token,pdf_hash:pdfHash,pdf_size_bytes:pdfBlob.size}});
   if(finalizeError||!finalized?.ok)throw new Error(finalized?.error||finalizeError?.message||'Não foi possível registrar o hash do PDF.');
