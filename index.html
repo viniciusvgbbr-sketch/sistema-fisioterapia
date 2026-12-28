@@ -1240,7 +1240,7 @@ $('clinicalPrint').onclick=async()=>{
    : section('Registro clínico',x.content);
   return `<div class="entry"><b>${new Date(x.evolution_date).toLocaleString('pt-BR')}</b>${body}</div>`;
  }).join('')||'<p>Sem evoluções registradas.</p>';
- w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prontuário - ${esc(p.name)}</title><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script><style>
+ w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prontuário - ${esc(p.name)}</title><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script><script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script><style>
  body{font:14px Arial,sans-serif;color:#222;padding:28px;max-width:900px;margin:auto}
  .report-brand{display:flex;align-items:center;gap:22px;padding:18px 20px;margin:0 0 24px;background:#faf8f2;border:1px solid #e6dcc4;border-left:5px solid #8b6b2e;border-radius:12px;break-inside:avoid}
  .report-brand img{display:block;width:220px;height:145px;flex:0 0 220px;object-fit:contain;object-position:center;background:#fff;border:1px solid #eee5d4;border-radius:9px;padding:0;box-sizing:border-box}
@@ -1253,11 +1253,11 @@ $('clinicalPrint').onclick=async()=>{
  p{line-height:1.5;white-space:normal}.entry{page-break-inside:avoid;border-bottom:1px solid #ddd;padding:10px 0}
  .toolbar{position:sticky;top:0;background:#fff;padding:10px 0 16px;display:flex;gap:10px;flex-wrap:wrap;border-bottom:1px solid #ddd;margin-bottom:20px}
  button,a.back{font-size:14px;padding:11px 15px;border:0;border-radius:8px;background:#222;color:#fff;text-decoration:none;cursor:pointer}
- .sign{margin-top:65px;text-align:center}
+ .sign{margin-top:65px;text-align:center}.pdf-file-hash-note{font-size:11px;color:#666;margin-top:10px;line-height:1.4}
  .record-verification{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:30px;padding:16px;border:1px dashed #b9a477;border-radius:10px;break-inside:avoid}.record-verification b,.record-verification span{display:block}.record-verification span{font-size:12px;color:#666;margin-top:5px;max-width:340px;line-height:1.4}.record-qr{width:132px;height:132px;display:grid;place-items:center;background:#fff;padding:4px;flex:0 0 132px}.record-qr img{width:124px;height:124px}
  @media print{.toolbar{display:none}body{padding:0}}
  </style></head><body>
- <div class="toolbar"><button onclick="window.print()">Imprimir / Salvar PDF</button><a class="back" href="${returnUrl}" target="_self">Voltar ao VGB</a></div>
+ <div class="toolbar" id="reportToolbar"><button id="downloadVerifiedPdf" type="button" disabled>Preparando PDF verificado...</button><span id="pdfIntegrityStatus" style="font-size:12px;color:#666;align-self:center">Aguarde a geração e o registro da impressão digital.</span><a class="back" href="${returnUrl}" target="_self">Voltar ao VGB</a></div>
  <header class="report-brand">${logoUrl?`<img id="professionalReportLogo" src="${logoUrl}" alt="Logo profissional" onerror="this.style.display='none'">`:''}<div class="brand-text"><span class="brand-kicker">Identificação profissional</span><strong>${esc(prof.display_name||currentAccess?.display_name||'Fisioterapeuta')}</strong>${prof.clinic_name?`<span>${esc(prof.clinic_name)}</span>`:''}<span>CREFITO: ${esc(prof.crefito||currentAccess?.crefito||'Não informado')}</span></div></header>
  <h1>PRONTUÁRIO FISIOTERAPÊUTICO</h1><h2>${esc(p.name)}</h2>
  <p>Telefone: ${esc(p.phone||'Não informado')} · Nascimento: ${esc(p.birth||'Não informado')}</p>
@@ -1289,8 +1289,28 @@ $('clinicalPrint').onclick=async()=>{
   if(fingerprintNode)fingerprintNode.textContent=verification.fingerprint||'Indisponível';
   const qrNode=w.document.getElementById('clinicalRecordQr');
   if(qrNode&&w.QRCode)new w.QRCode(qrNode,{text:qrUrl,width:124,height:124,colorDark:'#111111',colorLight:'#ffffff',correctLevel:w.QRCode.CorrectLevel.M});
-  else if(qrNode)qrNode.textContent='QR indisponível';
- }catch(err){const qrNode=w.document.getElementById('clinicalRecordQr');if(qrNode)qrNode.textContent='Validação indisponível';console.error('Validação do prontuário:',err);}
+  else throw new Error('Biblioteca de QR Code indisponível.');
+  let pdfAttempts=0;
+  await new Promise((resolve,reject)=>{const timer=setInterval(()=>{if(w.closed){clearInterval(timer);reject(new Error('Janela do prontuário fechada.'));}else if(w.html2pdf){clearInterval(timer);resolve();}else if(pdfAttempts++>60){clearInterval(timer);reject(new Error('Gerador de PDF não carregou. Verifique a conexão e tente novamente.'));}},100);});
+  const toolbar=w.document.getElementById('reportToolbar');
+  if(toolbar)toolbar.style.display='none';
+  const pdfBlob=await w.html2pdf().set({
+    margin:[10,10,14,10],
+    image:{type:'jpeg',quality:0.96},
+    html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false},
+    jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+    pagebreak:{mode:['css','legacy']}
+  }).from(w.document.body).outputPdf('blob');
+  if(!(pdfBlob instanceof Blob)||pdfBlob.size<1000)throw new Error('O PDF gerado está vazio ou inválido.');
+  const digest=await crypto.subtle.digest('SHA-256',await pdfBlob.arrayBuffer());
+  const pdfHash=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const {data:finalized,error:finalizeError}=await sb.functions.invoke('clinical-record-verify',{body:{action:'finalize_pdf',token:verification.token,pdf_hash:pdfHash,pdf_size_bytes:pdfBlob.size}});
+  if(finalizeError||!finalized?.ok)throw new Error(finalized?.error||finalizeError?.message||'Não foi possível registrar o hash do PDF.');
+  const blobUrl=URL.createObjectURL(pdfBlob);
+  if(toolbar){toolbar.style.display='flex';toolbar.querySelector('#downloadVerifiedPdf').disabled=false;toolbar.querySelector('#downloadVerifiedPdf').textContent='Baixar PDF verificado';toolbar.querySelector('#pdfIntegrityStatus').textContent='SHA-256 do arquivo registrado com sucesso.';toolbar.querySelector('#downloadVerifiedPdf').onclick=()=>{const a=w.document.createElement('a');a.href=blobUrl;a.download='Prontuario-fisioterapeutico-'+String(p.name||'paciente').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-')+'.pdf';a.click();};}
+  const hashNote=w.document.createElement('p');hashNote.className='pdf-file-hash-note';hashNote.textContent='A impressão digital do arquivo PDF foi registrada na emissão. Para conferir este arquivo, acesse a validação pelo QR Code e selecione o PDF original.';
+  w.document.querySelector('.record-verification')?.appendChild(hashNote);
+ }catch(err){const qrNode=w.document.getElementById('clinicalRecordQr');if(qrNode)qrNode.textContent='Validação indisponível';const status=w.document.getElementById('pdfIntegrityStatus');if(status)status.textContent='PDF não liberado: '+(err.message||'falha na verificação');const button=w.document.getElementById('downloadVerifiedPdf');if(button){button.disabled=true;button.textContent='PDF não verificado';}console.error('Validação do prontuário:',err);}
 };
 
 async function newAgreement(id){
