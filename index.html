@@ -1267,7 +1267,7 @@ $('clinicalPrint').onclick=async()=>{
  <h3>Evoluções por atendimento</h3>${entries}
  <h3>Anexos vinculados</h3><ul>${(files||[]).map(f=>`<li>${esc(f.file_name)} · ${esc(f.file_type)} ${esc(f.description||'')}</li>`).join('')}</ul>
  <div class="sign">____________________________________<br>${esc(professionalProfile?.display_name||currentAccess?.display_name||'Fisioterapeuta')}<br>CREFITO: ${esc(professionalProfile?.crefito||currentAccess?.crefito||'Não informado')}<br>Assinatura do profissional</div>
- <section class="record-verification"><div><b>Verifique a autenticidade</b><span>Escaneie o QR Code para consultar a emissão deste prontuário. A impressão digital abaixo identifica a versão emitida.</span><small style="display:block;margin-top:8px;color:#555;overflow-wrap:anywhere">SHA-256: <span id="clinicalRecordFingerprint">Gerando...</span></small></div><div id="clinicalRecordQr" class="record-qr">Gerando código...</div></section>
+ <section class="record-verification"><div><b>Verifique a autenticidade</b><span>Escaneie o QR Code para consultar a emissão deste prontuário. A impressão digital abaixo identifica os dados clínicos e os metadados dos anexos registrados nesta emissão.</span><small style="display:block;margin-top:8px;color:#555;overflow-wrap:anywhere">SHA-256: <span id="clinicalRecordFingerprint">Gerando...</span></small></div><div id="clinicalRecordQr" class="record-qr">Gerando código...</div></section>
  </body></html>`);
  w.document.close();
  const reportLogo=w.document.getElementById('professionalReportLogo');
