@@ -12,9 +12,9 @@ main{max-width:620px;margin:5vh auto;background:var(--paper);border:1px solid #e
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}.item{padding:12px;background:#faf9f6;border-radius:10px}.item small{display:block;color:var(--muted);margin-bottom:5px}.item strong{overflow-wrap:anywhere}
 .note{font-size:12px;margin-top:22px;border-top:1px solid #eee;padding-top:16px}@media(max-width:480px){main{padding:22px}.grid{grid-template-columns:1fr}}
 </style></head>
-<body><main><div class="brand">VGB · Sistema de Gestão</div><h1>Validação de prontuário</h1><p>Consulta pública de autenticidade e integridade documental.</p>
+<body><main><div class="brand">VGB · Sistema de Gestão</div><h1>Validação de prontuário</h1><p>Consulta pública de autenticidade da emissão e conferência dos dados clínicos.</p>
 <div id="status" class="status">Consultando código de validação...</div><div id="details"></div>
-<p class="note">Esta consulta não exibe nome do paciente, diagnóstico, anamnese, evolução ou anexos. A consulta confirma que o token foi emitido pelo VGB. A impressão digital SHA-256 identifica a versão registrada na emissão.</p>
+<p class="note">Esta consulta não exibe nome do paciente, diagnóstico, anamnese, evolução ou anexos. A consulta confirma que o token foi emitido pelo VGB. O SHA-256 identifica os dados clínicos e metadados dos anexos registrados na emissão; não é um hash do arquivo PDF nem do conteúdo binário dos anexos.</p>
 </main>
 <script>
 const FUNCTION_URL='https://piyhrwrbdpmtluqfcrtu.supabase.co/functions/v1/clinical-record-verify';
@@ -23,7 +23,7 @@ function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function date(v){if(!v)return 'Não informada';const d=new Date(v);return Number.isNaN(d.getTime())?'Não informada':d.toLocaleString('pt-BR');}
 (async()=>{const token=new URLSearchParams(location.search).get('token')||'';if(token.length<40){statusNode.className='status bad';statusNode.textContent='Código inválido ou incompleto.';return;}
 try{const r=await fetch(FUNCTION_URL+'?token='+encodeURIComponent(token),{method:'GET',headers:{'Accept':'application/json','apikey':'sb_publishable_5TB6I5sJgjktuMyts_p1-A_8Orr_YZK'}});const data=await r.json();if(!r.ok||!data.valid){statusNode.className='status bad';statusNode.textContent=data.message||'Não foi possível validar este prontuário.';return;}
-statusNode.className='status ok';statusNode.textContent='Documento autêntico. Integridade confirmada.';const d=data.document||{};
+statusNode.className=data.integrity_matches?'status ok':'status bad';statusNode.textContent=data.integrity_message||(data.integrity_matches?'Documento autêntico. Dados clínicos correspondentes à emissão.':'Emissão autêntica, mas há alterações posteriores nos dados clínicos.');const d=data.document||{};
 details.innerHTML='<div class="grid"><div class="item"><small>Documento</small><strong>Prontuário fisioterapêutico</strong></div><div class="item"><small>Identificador</small><strong>'+esc(d.identifier)+'</strong></div><div class="item"><small>Profissional</small><strong>'+esc(d.professional)+'</strong></div><div class="item"><small>CREFITO</small><strong>'+esc(d.crefito)+'</strong></div><div class="item"><small>Clínica</small><strong>'+esc(d.clinic)+'</strong></div><div class="item"><small>Emissão</small><strong>'+esc(date(d.issued_at))+'</strong></div></div><p><b>'+esc(d.integrity)+'</b><br><small>SHA-256: <span style="overflow-wrap:anywhere">'+esc(d.fingerprint)+'</span></small></p>';
 }catch(e){statusNode.className='status bad';statusNode.textContent='Falha de comunicação ao consultar a validação. Tente novamente.';}}
 )();
