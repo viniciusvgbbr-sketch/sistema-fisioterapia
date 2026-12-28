@@ -1295,7 +1295,7 @@ $('clinicalPrint').onclick=async()=>{
   const toolbar=w.document.getElementById('reportToolbar');
   if(toolbar)toolbar.style.display='none';
   const pdfBlob=await w.html2pdf().set({
-    margin:[10,10,14,10],
+    margin:10,
     image:{type:'jpeg',quality:0.96},
     html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false},
     jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
@@ -1310,7 +1310,7 @@ $('clinicalPrint').onclick=async()=>{
   if(toolbar){toolbar.style.display='flex';toolbar.querySelector('#downloadVerifiedPdf').disabled=false;toolbar.querySelector('#downloadVerifiedPdf').textContent='Baixar PDF verificado';toolbar.querySelector('#pdfIntegrityStatus').textContent='SHA-256 do arquivo registrado com sucesso.';toolbar.querySelector('#downloadVerifiedPdf').onclick=()=>{const a=w.document.createElement('a');a.href=blobUrl;a.download='Prontuario-fisioterapeutico-'+String(p.name||'paciente').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-')+'.pdf';a.click();};}
   const hashNote=w.document.createElement('p');hashNote.className='pdf-file-hash-note';hashNote.textContent='A impressão digital do arquivo PDF foi registrada na emissão. Para conferir este arquivo, acesse a validação pelo QR Code e selecione o PDF original.';
   w.document.querySelector('.record-verification')?.appendChild(hashNote);
- }catch(err){const qrNode=w.document.getElementById('clinicalRecordQr');if(qrNode)qrNode.textContent='Validação indisponível';const status=w.document.getElementById('pdfIntegrityStatus');if(status)status.textContent='PDF não liberado: '+(err.message||'falha na verificação');const button=w.document.getElementById('downloadVerifiedPdf');if(button){button.disabled=true;button.textContent='PDF não verificado';}console.error('Validação do prontuário:',err);}
+ }catch(err){const qrNode=w.document.getElementById('clinicalRecordQr');if(qrNode&&!qrNode.querySelector('canvas,img'))qrNode.textContent='QR Code não gerado';const toolbar=w.document.getElementById('reportToolbar');if(toolbar)toolbar.style.display='flex';const status=w.document.getElementById('pdfIntegrityStatus');if(status)status.textContent='PDF não verificado: '+(err.message||'falha na geração ou no registro').toString();const button=w.document.getElementById('downloadVerifiedPdf');if(button){button.disabled=true;button.textContent='PDF não verificado';}console.error('Validação do prontuário:',err);}
 };
 
 async function newAgreement(id){
