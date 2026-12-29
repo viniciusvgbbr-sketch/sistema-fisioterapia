@@ -302,9 +302,10 @@
 </section></div>
 <div id="accessStatusView" class="login-wrap hidden"><section class="status-card"><h2 id="accessStatusTitle">Cadastro aguardando aprovação</h2><p id="accessStatusText">Seu cadastro foi recebido. Aguarde a liberação do administrador.</p><button type="button" id="statusLogout" class="full">Voltar ao login</button></section></div>
 <div id="app" class="app"><aside class="sidebar"><div class="brand"><img alt="Logo profissional" style="visibility:hidden"><div><strong>Fisioterapeuta</strong><small></small></div></div>
-<nav class="nav"><button data-page="dashboard" class="active">▦ &nbsp; Visão geral</button><button data-page="patients">♙ &nbsp; Pacientes</button><button data-page="sessions">▣ &nbsp; Sessões</button><button data-page="finance">R$ &nbsp; Financeiro</button><button data-page="expenses">▤ &nbsp; Despesas</button><button data-page="recovery">⚡ &nbsp; Recovery</button><button data-page="agenda">▦ &nbsp; Agenda</button><button data-page="clinical">✚ &nbsp; Evolução do paciente</button><button data-page="library">▤ &nbsp; Biblioteca de exercícios</button><button data-page="profile" id="profileNav">♙ &nbsp; Meu perfil</button><button data-page="backup" id="backupNav">⇄ &nbsp; Backup e portabilidade</button><button data-page="admin" id="adminNav" class="admin-nav">♙ &nbsp; Administração</button><button data-page="support" id="supportNav">♧ &nbsp; Suporte <span id="supportBadge" style="display:none;background:#dc2626;color:#fff;border-radius:999px;min-width:19px;height:19px;padding:0 5px;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-left:6px;vertical-align:middle">0</span></button></nav><div class="side-bottom">CREFITO: 450197-F<br><br><button class="secondary full" id="logout">Sair do sistema</button></div></aside>
+<nav class="nav"><button data-page="dashboard" class="active">▦ &nbsp; Visão geral</button><button data-page="patients">♙ &nbsp; Pacientes</button><button data-page="sessions">▣ &nbsp; Sessões</button><button data-page="finance">R$ &nbsp; Financeiro</button><button data-page="expenses">▤ &nbsp; Despesas</button><button data-page="recovery">⚡ &nbsp; Recovery</button><button data-page="agenda">▦ &nbsp; Agenda <span id="agendaPendingBadge" style="display:none;background:#c58a25;color:#fff;border-radius:999px;min-width:18px;height:18px;padding:0 5px;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-left:5px;vertical-align:middle">0</span></button><button data-page="clinical">✚ &nbsp; Evolução do paciente</button><button data-page="library">▤ &nbsp; Biblioteca de exercícios</button><button data-page="profile" id="profileNav">♙ &nbsp; Meu perfil</button><button data-page="backup" id="backupNav">⇄ &nbsp; Backup e portabilidade</button><button data-page="admin" id="adminNav" class="admin-nav">♙ &nbsp; Administração</button><button data-page="support" id="supportNav">♧ &nbsp; Suporte <span id="supportBadge" style="display:none;background:#dc2626;color:#fff;border-radius:999px;min-width:19px;height:19px;padding:0 5px;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-left:6px;vertical-align:middle">0</span></button></nav><div class="side-bottom">CREFITO: 450197-F<br><br><button class="secondary full" id="logout">Sair do sistema</button></div></aside>
 <main><header class="top" id="dashboardHeader"><div><h2 id="pageTitle">Visão geral</h2><p>Organize seus atendimentos em um só lugar.</p></div><div class="actions"><button class="secondary" id="exportBtn">Exportar backup</button><button id="quickAdd">+ Novo paciente</button></div></header>
 <div class="notice" id="dashboardNotice">Dados armazenados na nuvem Supabase. O acesso é protegido por autenticação e pelas políticas de segurança do banco.</div>
+<div id="dashboardAgendaNotice" class="notice hidden" style="border-left:4px solid #c58a25;background:#fff8e8;margin:12px 0" role="status" aria-live="polite"></div>
 <section id="dashboardPage"><div class="cards"><div class="card"><span>Pacientes cadastrados</span><strong id="kPatients">0</strong></div><div class="card"><span>Total de sessões contratadas</span><strong id="kTotalSessions">0</strong></div>
 <div class="card"><span>Sessões realizadas</span><strong id="kSessions">0</strong></div><div class="card"><span>Sessões restantes</span><strong id="kRemaining">0</strong></div><div class="card"><span>Recebido</span><strong id="kPaid">R$ 0,00</strong></div><div class="card"><span>Recebido neste mês</span><strong id="kMonth">R$ 0,00</strong></div><div class="card"><span>A receber</span><strong id="kDue">R$ 0,00</strong></div><div class="card"><span>Valor total contratado</span><strong id="kTotal">R$ 0,00</strong></div></div><div class="grid2"><div class="panel"><h3>Próximos atendimentos</h3><div id="nextList" class="empty">Nenhum atendimento agendado.</div></div><div class="panel"><h3>Atalhos</h3><div class="actions"><button onclick="showPage('patients')">Cadastrar paciente</button><button class="secondary" onclick="showPage('sessions')">Registrar sessão</button><button class="secondary" onclick="showPage('finance')">Ver financeiro</button></div></div></div></section>
 <section id="patientsPage" class="hidden"><div class="panel"><div class="toolbar"><h3>Pacientes</h3><input id="patientSearch" placeholder="Buscar paciente..."></div><form id="patientForm" class="formgrid"><input type="hidden" id="pId"><div><label>Nome completo *</label><input id="pName" required></div><div><label>Telefone</label><input id="pPhone" placeholder="(00) 00000-0000"></div><div><label>Data de nascimento</label><input id="pBirth" type="date"></div><div><label>Modelo de cobrança</label><select id="pModel"><option>Por sessão</option><option>Pacote</option><option>Mensal</option></select></div><div><label>Valor combinado (R$)</label><input id="pValue" type="number" min="0" step=".01"></div><div><label>Quantidade no pacote</label><input id="pQty" type="number" min="1"></div><div class="wide"><label>Observações administrativas</label><textarea id="pNotes" rows="2"></textarea></div><div class="wide actions"><button>Salvar paciente</button><button type="button" class="secondary" id="cancelPatient">Limpar</button></div></form><div id="patientError" class="error"></div></div><div class="panel"><h3>Lista de pacientes</h3><div class="table-wrap"><table><thead><tr><th>Nome</th><th>Telefone</th><th>Cobrança</th><th>Valor combinado</th><th>Pacote</th><th>Realizadas</th><th>Restantes</th><th>Em aberto</th><th>Ações</th></tr></thead><tbody id="patientRows"></tbody></table></div></div></section>
@@ -366,7 +367,7 @@
 </table>
 </div>
 </div>
-</section><section id="agendaPage" class="hidden"><div class="panel"><h3>Agenda de atendimentos</h3><p class="muted">A agenda reúne os atendimentos ainda agendados. Registre aqui quando o paciente comparecer, cancelar ou faltar.</p><div id="agendaList" class="empty">Nenhum atendimento.</div></div><div class="grid2"><div class="panel"><h3>Histórico de cancelamentos</h3><div id="agendaCancelledList" class="empty">Nenhuma sessão cancelada.</div></div><div class="panel"><h3>Histórico de faltas</h3><div id="agendaMissedList" class="empty">Nenhuma falta registrada.</div></div></div></section><section id="clinicalPage" class="hidden">
+</section><section id="agendaPage" class="hidden"><div id="agendaOverdueNotice" class="notice hidden" style="border-left:4px solid #c58a25;background:#fff8e8;margin:0 0 14px" role="status" aria-live="polite"></div><div class="panel"><h3>Agenda de atendimentos</h3><p class="muted">A agenda reúne os atendimentos ainda agendados. Registre aqui quando o paciente comparecer, cancelar ou faltar.</p><div id="agendaList" class="empty">Nenhum atendimento.</div></div><div class="grid2"><div class="panel"><h3>Histórico de cancelamentos</h3><div id="agendaCancelledList" class="empty">Nenhuma sessão cancelada.</div></div><div class="panel"><h3>Histórico de faltas</h3><div id="agendaMissedList" class="empty">Nenhuma falta registrada.</div></div></div></section><section id="clinicalPage" class="hidden">
  <div class="panel"><div class="toolbar"><div><h3>Prontuário de fisioterapia</h3><p class="muted">Localize um paciente para abrir sua avaliação, evoluções e documentos.</p></div><input id="clinicalSearch" placeholder="Buscar por nome ou telefone..."></div><div id="clinicalPatientList" class="clinical-patient-list"><p class="muted">Carregando pacientes...</p></div></div>
  <div id="clinicalRecord" class="hidden">
   <div class="panel"><div class="toolbar"><div><button type="button" class="secondary" id="clinicalBack">← Lista de pacientes</button><h2 id="clinicalPatientName" style="margin:12px 0 4px">Prontuário</h2><p id="clinicalPatientMeta" class="muted"></p></div><button type="button" id="clinicalPrint">Imprimir prontuário / PDF</button></div>
@@ -434,7 +435,7 @@ if(loginBrandLogo&&resetBrandLogo)resetBrandLogo.src=loginBrandLogo.src;
 let sb=null, user=null, financeChartInstance=null;
 let activeAppUserId=null, authRunToken=0;
 let adminActivityRealtimeChannel=null, adminActivityRefreshTimer=null;
-let adminAccessRealtimeChannel=null, adminAccessRefreshTimer=null, adminPresenceRefreshTimer=null;
+let adminAccessRealtimeChannel=null, adminAccessRefreshTimer=null, adminPresenceRefreshTimer=null, adminPresenceEventRefreshTimer=null;
 let userPresenceHeartbeatTimer=null, userPresenceSessionId=null, userPresenceAccessToken=null;
 let onlineProfessionalIds=new Set(), adminAccessCache=[], adminAccessProfileCache={};
 let data={patients:[],sessions:[],payments:[],recoveries:[],expenses:[],cycles:[]};function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -855,6 +856,30 @@ function aplicarAjustesMensais(p, devido){
 
  return Math.max(0,devido-reducao);
 }
+function renderOverdueAgendaNotice(){
+ const now=new Date();
+ const todayStart=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+ // Só avisa a partir do dia seguinte; não classifica automaticamente a sessão como falta.
+ const overdue=data.sessions.filter(session=>{
+  if(session.status!=='Agendada'||!session.date)return false;
+  const scheduled=new Date(session.date);
+  return Number.isFinite(scheduled.getTime())&&scheduled.getTime()<todayStart;
+ }).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ const count=overdue.length;
+ const badge=$('agendaPendingBadge');
+ if(badge){badge.textContent=String(count);badge.style.display=count?'inline-flex':'none';}
+ const makeNotice=(target)=>{
+  if(!target)return;
+  if(!count){target.classList.add('hidden');target.innerHTML='';return;}
+  const preview=overdue.slice(0,5).map(session=>`<li><b>${esc(patientName(session.patient))}</b> · ${new Date(session.date).toLocaleString('pt-BR')}</li>`).join('');
+  const extra=count>5?`<li>e mais ${count-5} atendimento(s).</li>`:'';
+  target.classList.remove('hidden');
+  target.innerHTML=`<div style="font-weight:700;margin-bottom:5px">⚠️ ${count} sessão(ões) de dias anteriores ainda estão como AGENDADA.</div><div style="font-size:13px">Revise e registre se foram realizadas, canceladas ou se o paciente faltou. O VGB não altera o status nem desconta sessões automaticamente.</div><ul style="margin:7px 0 10px 18px;padding:0;font-size:13px">${preview}${extra}</ul><button type="button" class="smallbtn" onclick="showPage('agenda')">Revisar agenda</button>`;
+ };
+ makeNotice($('dashboardAgendaNotice'));
+ makeNotice($('agendaOverdueNotice'));
+}
+
 function render(){
  $('kPatients').textContent=data.patients.length;
  const totalSessoesContratadas=data.patients.reduce((total,p)=>total+(Number(p.qty)||0),0);
@@ -980,6 +1005,7 @@ $('payRows').innerHTML=pagamentosPeriodo.map(p=>`<tr>
  const historyCard=s=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${esc(patientName(s.patient))}</b><div>${new Date(s.date).toLocaleString('pt-BR')}</div>${s.desc?`<small class="muted">${esc(s.desc)}</small>`:''}<div><small class="muted">Status: ${esc(s.status)}</small></div></div>`;
  $('agendaCancelledList').innerHTML=cancelled.map(historyCard).join('')||'<p class="empty">Nenhuma sessão cancelada.</p>';
  $('agendaMissedList').innerHTML=missed.map(historyCard).join('')||'<p class="empty">Nenhuma falta registrada.</p>';
+ renderOverdueAgendaNotice();
 $('recoveryRows').innerHTML=data.recoveries.map(r=>`<tr>
 <td>${new Date(r.date+'T12:00:00').toLocaleDateString('pt-BR')}</td>
 <td>${esc(r.name)}</td>
@@ -1226,17 +1252,27 @@ async function loadAdminPresence(){
 function stopAdminAccessRealtime(){
  if(adminAccessRefreshTimer){clearTimeout(adminAccessRefreshTimer);adminAccessRefreshTimer=null;}
  if(adminPresenceRefreshTimer){clearInterval(adminPresenceRefreshTimer);adminPresenceRefreshTimer=null;}
+ if(adminPresenceEventRefreshTimer){clearTimeout(adminPresenceEventRefreshTimer);adminPresenceEventRefreshTimer=null;}
  if(adminAccessRealtimeChannel&&sb){sb.removeChannel(adminAccessRealtimeChannel);adminAccessRealtimeChannel=null;}
 }
 function scheduleAdminAccessRefresh(){
+ // Só mudanças reais em professional_access podem atualizar solicitações e histórico de acessos.
  if(currentAccess?.role!=='admin'||document.visibilityState==='hidden')return;
  if(adminAccessRefreshTimer)clearTimeout(adminAccessRefreshTimer);
  adminAccessRefreshTimer=setTimeout(()=>{
   adminAccessRefreshTimer=null;
   loadAdminAccess();
   loadAdminAccessHistory();
-  loadAdminPresence();
  },220);
+}
+function scheduleAdminPresenceRefresh(){
+ // Heartbeats de presença atualizam somente os indicadores Online/Offline.
+ if(currentAccess?.role!=='admin'||document.visibilityState==='hidden')return;
+ if(adminPresenceEventRefreshTimer)clearTimeout(adminPresenceEventRefreshTimer);
+ adminPresenceEventRefreshTimer=setTimeout(()=>{
+  adminPresenceEventRefreshTimer=null;
+  loadAdminPresence();
+ },180);
 }
 function startAdminAccessRealtime(){
  if(currentAccess?.role!=='admin'||!sb||adminAccessRealtimeChannel)return;
@@ -1244,7 +1280,7 @@ function startAdminAccessRealtime(){
  setAdminLiveText('adminAccessHistoryLiveStatus','Conectando atualização em tempo real...');
  adminAccessRealtimeChannel=sb.channel('vgb-admin-access-'+(user?.id||'admin'))
   .on('postgres_changes',{event:'*',schema:'public',table:'professional_access'},scheduleAdminAccessRefresh)
-  .on('postgres_changes',{event:'*',schema:'public',table:'vgb_user_presence'},scheduleAdminAccessRefresh)
+  .on('postgres_changes',{event:'*',schema:'public',table:'vgb_user_presence'},scheduleAdminPresenceRefresh)
   .subscribe(state=>{
    if(state==='SUBSCRIBED'){
     setAdminLiveText('adminAccessLiveStatus','Atualização em tempo real ativa');
