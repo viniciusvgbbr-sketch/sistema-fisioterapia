@@ -411,7 +411,7 @@
 <div class="wide actions"><button type="submit">Salvar meu perfil</button></div>
 </form><div id="profileMessage" class="error" aria-live="polite"></div></div>
 </section>
-<section id="supportPage" class="hidden"><div class="panel"><h3>Suporte</h3><p class="muted" id="supportIntro">Envie uma mensagem ao administrador. Você poderá acompanhar a resposta por aqui.</p><div id="supportStatus" class="error" aria-live="polite"></div><div id="supportThreads" style="display:none;margin-bottom:14px"></div><div id="supportMessages" style="border:1px solid var(--line);border-radius:10px;padding:14px;min-height:180px;max-height:420px;overflow-y:auto;margin-bottom:14px;background:#faf9f6"><p class="muted">Carregando conversa...</p></div><form id="supportForm"><label for="supportInput">Sua mensagem</label><textarea id="supportInput" rows="3" maxlength="3000" required placeholder="Digite sua mensagem para o suporte..." style="width:100%;margin:8px 0 12px"></textarea><button type="submit">Enviar mensagem</button></form></div></section><section id="adminPage" class="hidden"><div class="panel"><h3>Solicitações de acesso</h3><p class="muted">Aprove, bloqueie ou reative o acesso dos fisioterapeutas.</p><div id="adminAccessMessage" class="error" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>CREFITO</th><th>Status</th><th>Cadastro</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="adminAccessRows"></tbody></table></div></div><div class="panel" style="margin-top:20px"><h3>Histórico de acessos</h3><p class="muted">Últimas 100 entradas no sistema, da mais recente para a mais antiga.</p><div class="table-wrap" style="max-height:360px;overflow-y:auto;overflow-x:auto"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>Data e horário do acesso</th></tr></thead><tbody id="adminAccessHistoryRows"><tr><td colspan="3">Carregando histórico...</td></tr></tbody></table></div></div><div class="panel" style="margin-top:20px"><h3>Histórico de atividades</h3><p class="muted">Últimos 100 registros realizados pelos usuários, com identificação de quem fez, área, operação e horário. O histórico começa após a instalação da V16.</p><div class="table-wrap" style="max-height:420px;overflow-y:auto;overflow-x:auto"><table><thead><tr><th>Usuário</th><th>Atividade</th><th>Área</th><th>Registro</th><th>Data e horário</th></tr></thead><tbody id="adminActivityHistoryRows"><tr><td colspan="5">Carregando atividades...</td></tr></tbody></table></div></div></section>
+<section id="supportPage" class="hidden"><div class="panel"><h3>Suporte</h3><p class="muted" id="supportIntro">Envie uma mensagem ao administrador. Você poderá acompanhar a resposta por aqui.</p><div id="supportStatus" class="error" aria-live="polite"></div><div id="supportThreads" style="display:none;margin-bottom:14px"></div><div id="supportMessages" style="border:1px solid var(--line);border-radius:10px;padding:14px;min-height:180px;max-height:420px;overflow-y:auto;margin-bottom:14px;background:#faf9f6"><p class="muted">Carregando conversa...</p></div><form id="supportForm"><label for="supportInput">Sua mensagem</label><textarea id="supportInput" rows="3" maxlength="3000" required placeholder="Digite sua mensagem para o suporte..." style="width:100%;margin:8px 0 12px"></textarea><button type="submit">Enviar mensagem</button></form></div></section><section id="adminPage" class="hidden"><div class="panel"><h3>Solicitações de acesso</h3><p class="muted">Aprove, bloqueie ou reative o acesso dos fisioterapeutas.</p><div id="adminAccessMessage" class="error" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>CREFITO</th><th>Status</th><th>Cadastro</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="adminAccessRows"></tbody></table></div></div><div class="panel" style="margin-top:20px"><h3>Histórico de acessos</h3><p class="muted">Últimas 100 entradas no sistema, da mais recente para a mais antiga.</p><div class="table-wrap" style="max-height:360px;overflow-y:auto;overflow-x:auto"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>Data e horário do acesso</th></tr></thead><tbody id="adminAccessHistoryRows"><tr><td colspan="3">Carregando histórico...</td></tr></tbody></table></div></div><div class="panel" style="margin-top:20px"><h3>Histórico de atividades</h3><p class="muted">Últimos 100 registros reais realizados pelos usuários. Atualização automática em tempo real, sem precisar recarregar a página.</p><p id="adminActivityLiveStatus" class="muted" aria-live="polite" style="margin:-6px 0 12px;color:#287a50;font-size:12px">● Conectando atualização em tempo real...</p><div class="table-wrap" style="max-height:420px;overflow-y:auto;overflow-x:auto"><table><thead><tr><th>Usuário</th><th>Atividade</th><th>Área</th><th>Registro</th><th>Data e horário</th></tr></thead><tbody id="adminActivityHistoryRows"><tr><td colspan="5">Carregando atividades...</td></tr></tbody></table></div></div></section>
 </main></div>
 <script>
 // CONFIGURAÇÃO: substitua apenas os dois valores abaixo pelos dados do seu projeto Supabase.
@@ -423,6 +423,7 @@ const resetBrandLogo=document.getElementById('passwordResetBrandLogo');
 if(loginBrandLogo&&resetBrandLogo)resetBrandLogo.src=loginBrandLogo.src;
 let sb=null, user=null, financeChartInstance=null;
 let activeAppUserId=null, authRunToken=0;
+let adminActivityRealtimeChannel=null, adminActivityRefreshTimer=null;
 let data={patients:[],sessions:[],payments:[],recoveries:[],expenses:[],cycles:[]};function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function showPage(p){
   if(currentAccess?.role==='admin' && !['admin','support'].includes(p)) p='admin';
@@ -439,7 +440,8 @@ function showPage(p){
   if(p==='clinical')renderClinicalPatients();
   if(p==='support')loadSupport();
   if(p==='expenses')renderExpenses();
-  if(p==='admin'){loadAdminAccess();loadAdminAccessHistory();loadAdminActivityHistory();}
+  if(p==='admin'){loadAdminAccess();loadAdminAccessHistory();loadAdminActivityHistory();startAdminActivityRealtime();}
+  else stopAdminActivityRealtime();
   if(p==='profile')loadProfessionalProfileForm();
 }
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
@@ -930,6 +932,7 @@ $('professionalProfileForm').onsubmit=async e=>{
 async function logoutCurrentUser(){authRunToken++;await sb.auth.signOut();clearUserScopedState();$('app').classList.remove('admin-mode');$('app').style.display='none';$('loginView').classList.remove('hidden');$('loginView').style.display='grid';$('password').value='';}
 
 function clearUserScopedState(){
+ stopAdminActivityRealtime();
  data={patients:[],sessions:[],payments:[],recoveries:[],expenses:[],cycles:[]};
  user=null;currentAccess=null;professionalProfile=null;activeAppUserId=null;
  clinicalPatientId=null;clinicalAssessmentId=null;
@@ -1030,6 +1033,28 @@ async function loadAdminAccessHistory(){
  const {data,error}=await sb.rpc('get_professional_access_history');
  if(error){body.innerHTML='<tr><td colspan="3" class="empty">Não foi possível carregar o histórico: '+esc(error.message)+'</td></tr>';return;}
  body.innerHTML=data.map(item=>'<tr><td>'+esc(item.display_name||'—')+'</td><td>'+esc(item.email||'—')+'</td><td>'+new Date(item.accessed_at).toLocaleString('pt-BR')+'</td></tr>').join('')||'<tr><td colspan="3" class="empty">Ainda não há registros de acesso.</td></tr>';
+}
+
+function stopAdminActivityRealtime(){
+ if(adminActivityRefreshTimer){clearTimeout(adminActivityRefreshTimer);adminActivityRefreshTimer=null;}
+ if(adminActivityRealtimeChannel&&sb){sb.removeChannel(adminActivityRealtimeChannel);adminActivityRealtimeChannel=null;}
+}
+function startAdminActivityRealtime(){
+ if(currentAccess?.role!=='admin'||!sb||adminActivityRealtimeChannel)return;
+ const status=$('adminActivityLiveStatus');
+ if(status)status.textContent='● Conectando atualização em tempo real...';
+ adminActivityRealtimeChannel=sb.channel('vgb-admin-activity-'+(user?.id||'admin'))
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'vgb_activity_log'},()=>{
+   if(currentAccess?.role!=='admin'||document.visibilityState==='hidden')return;
+   if(adminActivityRefreshTimer)clearTimeout(adminActivityRefreshTimer);
+   adminActivityRefreshTimer=setTimeout(()=>{adminActivityRefreshTimer=null;loadAdminActivityHistory();},180);
+  })
+  .subscribe(state=>{
+   const el=$('adminActivityLiveStatus');
+   if(!el)return;
+   if(state==='SUBSCRIBED')el.textContent='● Atualização em tempo real ativa';
+   else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT')el.textContent='● Tempo real indisponível. A lista será atualizada ao abrir Administração.';
+  });
 }
 
 async function loadAdminActivityHistory(){
