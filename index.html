@@ -1463,13 +1463,14 @@ function getProfessionalReceiptBrand(){
  }
  const name=prof.display_name||currentAccess?.display_name||'Fisioterapeuta';
  const clinic=prof.clinic_name||'';
+ const showClinic=clinic.trim().toLocaleUpperCase('pt-BR')!=='FISIOTERAPEUTA';
  const crefito=prof.crefito||currentAccess?.crefito||'';
  return {
   logoUrl,
   name,
   clinic,
   crefito,
-  html:`<header class="receipt-brand">${logoUrl?`<img class="receipt-logo" src="${logoUrl}" alt="Logo profissional" onerror="this.style.display='none'">`:''}<div class="receipt-brand-text"><span class="kicker">Identificação profissional</span><strong>${esc(name)}</strong>${clinic?`<span>${esc(clinic)}</span>`:''}<span>FISIOTERAPEUTA · CREFITO: ${esc(crefito||'Não informado')}</span></div></header>`
+  html:`<header class="receipt-brand">${logoUrl?`<img class="receipt-logo" src="${logoUrl}" alt="Logo profissional" onerror="this.style.display='none'">`:''}<div class="receipt-brand-text"><span class="kicker">Identificação profissional</span><strong>${esc(name)}</strong>${clinic&&showClinic?`<span>${esc(clinic)}</span>`:''}<span>FISIOTERAPEUTA · CREFITO: ${esc(crefito||'Não informado')}</span></div></header>`
  };
 }
 function receiptDocumentStyles(){
