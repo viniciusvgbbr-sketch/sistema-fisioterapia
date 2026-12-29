@@ -411,7 +411,7 @@
 <div class="wide actions"><button type="submit">Salvar meu perfil</button></div>
 </form><div id="profileMessage" class="error" aria-live="polite"></div></div>
 </section>
-<section id="supportPage" class="hidden"><div class="panel"><h3>Suporte</h3><p class="muted" id="supportIntro">Envie uma mensagem ao administrador. Você poderá acompanhar a resposta por aqui.</p><div id="supportStatus" class="error" aria-live="polite"></div><div id="supportThreads" style="display:none;margin-bottom:14px"></div><div id="supportMessages" style="border:1px solid var(--line);border-radius:10px;padding:14px;min-height:180px;max-height:420px;overflow-y:auto;margin-bottom:14px;background:#faf9f6"><p class="muted">Carregando conversa...</p></div><form id="supportForm"><label for="supportInput">Sua mensagem</label><textarea id="supportInput" rows="3" maxlength="3000" required placeholder="Digite sua mensagem para o suporte..." style="width:100%;margin:8px 0 12px"></textarea><button type="submit">Enviar mensagem</button></form></div></section><section id="adminPage" class="hidden"><div class="panel"><h3>Solicitações de acesso</h3><p class="muted">Aprove, bloqueie ou reative o acesso dos fisioterapeutas.</p><div id="adminAccessMessage" class="error" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>CREFITO</th><th>Status</th><th>Cadastro</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="adminAccessRows"></tbody></table></div></div><div class="panel" style="margin-top:20px"><h3>Histórico de acessos</h3><p class="muted">Últimas 100 entradas no sistema, da mais recente para a mais antiga.</p><div class="table-wrap" style="max-height:360px;overflow-y:auto;overflow-x:auto"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>Data e horário do acesso</th></tr></thead><tbody id="adminAccessHistoryRows"><tr><td colspan="3">Carregando histórico...</td></tr></tbody></table></div></div></section>
+<section id="supportPage" class="hidden"><div class="panel"><h3>Suporte</h3><p class="muted" id="supportIntro">Envie uma mensagem ao administrador. Você poderá acompanhar a resposta por aqui.</p><div id="supportStatus" class="error" aria-live="polite"></div><div id="supportThreads" style="display:none;margin-bottom:14px"></div><div id="supportMessages" style="border:1px solid var(--line);border-radius:10px;padding:14px;min-height:180px;max-height:420px;overflow-y:auto;margin-bottom:14px;background:#faf9f6"><p class="muted">Carregando conversa...</p></div><form id="supportForm"><label for="supportInput">Sua mensagem</label><textarea id="supportInput" rows="3" maxlength="3000" required placeholder="Digite sua mensagem para o suporte..." style="width:100%;margin:8px 0 12px"></textarea><button type="submit">Enviar mensagem</button></form></div></section><section id="adminPage" class="hidden"><div class="panel"><h3>Solicitações de acesso</h3><p class="muted">Aprove, bloqueie ou reative o acesso dos fisioterapeutas.</p><div id="adminAccessMessage" class="error" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>CREFITO</th><th>Status</th><th>Cadastro</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="adminAccessRows"></tbody></table></div></div><div class="panel" style="margin-top:20px"><h3>Histórico de acessos</h3><p class="muted">Últimas 100 entradas no sistema, da mais recente para a mais antiga.</p><div class="table-wrap" style="max-height:360px;overflow-y:auto;overflow-x:auto"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>Data e horário do acesso</th></tr></thead><tbody id="adminAccessHistoryRows"><tr><td colspan="3">Carregando histórico...</td></tr></tbody></table></div></div><div class="panel" style="margin-top:20px"><h3>Histórico de atividades</h3><p class="muted">Últimos 100 registros realizados pelos usuários, com identificação de quem fez, área, operação e horário. O histórico começa após a instalação da V16.</p><div class="table-wrap" style="max-height:420px;overflow-y:auto;overflow-x:auto"><table><thead><tr><th>Usuário</th><th>Atividade</th><th>Área</th><th>Registro</th><th>Data e horário</th></tr></thead><tbody id="adminActivityHistoryRows"><tr><td colspan="5">Carregando atividades...</td></tr></tbody></table></div></div></section>
 </main></div>
 <script>
 // CONFIGURAÇÃO: substitua apenas os dois valores abaixo pelos dados do seu projeto Supabase.
@@ -439,7 +439,7 @@ function showPage(p){
   if(p==='clinical')renderClinicalPatients();
   if(p==='support')loadSupport();
   if(p==='expenses')renderExpenses();
-  if(p==='admin'){loadAdminAccess();loadAdminAccessHistory();}
+  if(p==='admin'){loadAdminAccess();loadAdminAccessHistory();loadAdminActivityHistory();}
   if(p==='profile')loadProfessionalProfileForm();
 }
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
@@ -1030,6 +1030,17 @@ async function loadAdminAccessHistory(){
  const {data,error}=await sb.rpc('get_professional_access_history');
  if(error){body.innerHTML='<tr><td colspan="3" class="empty">Não foi possível carregar o histórico: '+esc(error.message)+'</td></tr>';return;}
  body.innerHTML=data.map(item=>'<tr><td>'+esc(item.display_name||'—')+'</td><td>'+esc(item.email||'—')+'</td><td>'+new Date(item.accessed_at).toLocaleString('pt-BR')+'</td></tr>').join('')||'<tr><td colspan="3" class="empty">Ainda não há registros de acesso.</td></tr>';
+}
+
+async function loadAdminActivityHistory(){
+ if(currentAccess?.role!=='admin')return;
+ const body=$('adminActivityHistoryRows');
+ if(!body)return;
+ body.innerHTML='<tr><td colspan="5">Carregando atividades...</td></tr>';
+ const {data:items,error}=await sb.rpc('get_admin_activity_history');
+ if(error){body.innerHTML='<tr><td colspan="5" class="empty">Não foi possível carregar as atividades: '+esc(error.message)+'</td></tr>';return;}
+ const labels={INSERT:'Criou registro',UPDATE:'Atualizou registro',DELETE:'Excluiu registro'};
+ body.innerHTML=(items||[]).map(item=>`<tr><td><strong>${esc(item.actor_name||'—')}</strong><br><small class="muted">${esc(item.actor_email||'')}</small></td><td>${esc(item.action||'')}</td><td>${esc(item.area||'')}</td><td>${esc(item.record_id||'—')}</td><td>${item.occurred_at?new Date(item.occurred_at).toLocaleString('pt-BR'):'—'}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Ainda não há atividades registradas. As próximas operações aparecerão aqui.</td></tr>';
 }
 
 async function setProfessionalStatus(id,status){
