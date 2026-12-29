@@ -411,7 +411,7 @@
 <div class="wide actions"><button type="submit">Salvar meu perfil</button></div>
 </form><div id="profileMessage" class="error" aria-live="polite"></div></div>
 </section>
-<section id="supportPage" class="hidden"><div class="panel"><h3>Suporte</h3><p class="muted" id="supportIntro">Envie uma mensagem ao administrador. Você poderá acompanhar a resposta por aqui.</p><div id="supportStatus" class="error" aria-live="polite"></div><div id="supportThreads" style="display:none;margin-bottom:14px"></div><div id="supportMessages" style="border:1px solid var(--line);border-radius:10px;padding:14px;min-height:180px;max-height:420px;overflow-y:auto;margin-bottom:14px;background:#faf9f6"><p class="muted">Carregando conversa...</p></div><form id="supportForm"><label for="supportInput">Sua mensagem</label><textarea id="supportInput" rows="3" maxlength="3000" required placeholder="Digite sua mensagem para o suporte..." style="width:100%;margin:8px 0 12px"></textarea><button type="submit">Enviar mensagem</button></form></div></section><section id="adminPage" class="hidden"><div class="panel"><h3>Solicitações de acesso</h3><p class="muted">Aprove, bloqueie ou reative o acesso dos fisioterapeutas.</p><div id="adminAccessMessage" class="error" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>CREFITO</th><th>Status</th><th>Cadastro</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="adminAccessRows"></tbody></table></div></div><div class="panel" style="margin-top:20px"><h3>Histórico de acessos</h3><p class="muted">Últimas 100 entradas no sistema, da mais recente para a mais antiga.</p><div class="table-wrap" style="max-height:360px;overflow-y:auto;overflow-x:auto"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>Data e horário do acesso</th></tr></thead><tbody id="adminAccessHistoryRows"><tr><td colspan="3">Carregando histórico...</td></tr></tbody></table></div></div><div class="panel" style="margin-top:20px"><h3>Histórico de atividades</h3><p class="muted">Últimos 100 registros reais realizados pelos usuários. Atualização automática em tempo real, sem precisar recarregar a página.</p><p id="adminActivityLiveStatus" class="muted" aria-live="polite" style="margin:-6px 0 12px;color:#287a50;font-size:12px">● Conectando atualização em tempo real...</p><div class="table-wrap" style="max-height:420px;overflow-y:auto;overflow-x:auto"><table><thead><tr><th>Usuário</th><th>Atividade</th><th>Área</th><th>Registro</th><th>Data e horário</th></tr></thead><tbody id="adminActivityHistoryRows"><tr><td colspan="5">Carregando atividades...</td></tr></tbody></table></div></div></section>
+<section id="supportPage" class="hidden"><div class="panel"><h3>Suporte</h3><p class="muted" id="supportIntro">Envie uma mensagem ao administrador. Você poderá acompanhar a resposta por aqui.</p><div id="supportStatus" class="error" aria-live="polite"></div><div id="supportThreads" style="display:none;margin-bottom:14px"></div><div id="supportMessages" style="border:1px solid var(--line);border-radius:10px;padding:14px;min-height:180px;max-height:420px;overflow-y:auto;margin-bottom:14px;background:#faf9f6"><p class="muted">Carregando conversa...</p></div><form id="supportForm"><label for="supportInput">Sua mensagem</label><textarea id="supportInput" rows="3" maxlength="3000" required placeholder="Digite sua mensagem para o suporte..." style="width:100%;margin:8px 0 12px"></textarea><button type="submit">Enviar mensagem</button></form></div></section><section id="adminPage" class="hidden"><div class="panel"><h3>Solicitações de acesso</h3><p class="muted">Aprove, bloqueie ou reative o acesso dos fisioterapeutas.</p><p id="adminAccessLiveStatus" class="muted" aria-live="polite" style="margin:-6px 0 12px;color:#287a50;font-size:12px">● Conectando atualização em tempo real...</p><div id="adminAccessMessage" class="error" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Profissional</th><th>Presença</th><th>E-mail</th><th>CREFITO</th><th>Status</th><th>Cadastro</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="adminAccessRows"></tbody></table></div></div><div class="panel" style="margin-top:20px"><h3>Histórico de acessos</h3><p class="muted">Últimas 100 entradas no sistema, da mais recente para a mais antiga.</p><p id="adminAccessHistoryLiveStatus" class="muted" aria-live="polite" style="margin:-6px 0 12px;color:#287a50;font-size:12px">● Conectando atualização em tempo real...</p><div class="table-wrap" style="max-height:360px;overflow-y:auto;overflow-x:auto"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>Data e horário do acesso</th></tr></thead><tbody id="adminAccessHistoryRows"><tr><td colspan="3">Carregando histórico...</td></tr></tbody></table></div></div><div class="panel" style="margin-top:20px"><h3>Histórico de atividades</h3><p class="muted">Últimos 100 registros reais realizados pelos usuários. Atualização automática em tempo real, sem precisar recarregar a página.</p><p id="adminActivityLiveStatus" class="muted" aria-live="polite" style="margin:-6px 0 12px;color:#287a50;font-size:12px">● Conectando atualização em tempo real...</p><div class="table-wrap" style="max-height:420px;overflow-y:auto;overflow-x:auto"><table><thead><tr><th>Usuário</th><th>Atividade</th><th>Área</th><th>Registro</th><th>Data e horário</th></tr></thead><tbody id="adminActivityHistoryRows"><tr><td colspan="5">Carregando atividades...</td></tr></tbody></table></div></div></section>
 </main></div>
 <script>
 // CONFIGURAÇÃO: substitua apenas os dois valores abaixo pelos dados do seu projeto Supabase.
@@ -424,6 +424,9 @@ if(loginBrandLogo&&resetBrandLogo)resetBrandLogo.src=loginBrandLogo.src;
 let sb=null, user=null, financeChartInstance=null;
 let activeAppUserId=null, authRunToken=0;
 let adminActivityRealtimeChannel=null, adminActivityRefreshTimer=null;
+let adminAccessRealtimeChannel=null, adminAccessRefreshTimer=null, adminPresenceRefreshTimer=null;
+let userPresenceHeartbeatTimer=null, userPresenceSessionId=null;
+let onlineProfessionalIds=new Set(), adminAccessCache=[], adminAccessProfileCache={};
 let data={patients:[],sessions:[],payments:[],recoveries:[],expenses:[],cycles:[]};function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function showPage(p){
   if(currentAccess?.role==='admin' && !['admin','support'].includes(p)) p='admin';
@@ -440,8 +443,8 @@ function showPage(p){
   if(p==='clinical')renderClinicalPatients();
   if(p==='support')loadSupport();
   if(p==='expenses')renderExpenses();
-  if(p==='admin'){loadAdminAccess();loadAdminAccessHistory();loadAdminActivityHistory();startAdminActivityRealtime();}
-  else stopAdminActivityRealtime();
+  if(p==='admin'){loadAdminAccess();loadAdminAccessHistory();loadAdminActivityHistory();startAdminActivityRealtime();startAdminAccessRealtime();}
+  else {stopAdminActivityRealtime();stopAdminAccessRealtime();}
   if(p==='profile')loadProfessionalProfileForm();
 }
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
@@ -929,10 +932,12 @@ $('professionalProfileForm').onsubmit=async e=>{
  if(error){msg('profileMessage','Não foi possível salvar o perfil: '+error.message);return;}
  professionalProfile=row;applyProfessionalBrand();msg('profileMessage','Perfil salvo com sucesso.');$('profileMessage').classList.add('success');
 };
-async function logoutCurrentUser(){authRunToken++;await sb.auth.signOut();clearUserScopedState();$('app').classList.remove('admin-mode');$('app').style.display='none';$('loginView').classList.remove('hidden');$('loginView').style.display='grid';$('password').value='';}
+async function logoutCurrentUser(){authRunToken++;await stopUserPresence(true);await sb.auth.signOut();clearUserScopedState();$('app').classList.remove('admin-mode');$('app').style.display='none';$('loginView').classList.remove('hidden');$('loginView').style.display='grid';$('password').value='';}
 
 function clearUserScopedState(){
  stopAdminActivityRealtime();
+ stopAdminAccessRealtime();
+ stopUserPresence();
  data={patients:[],sessions:[],payments:[],recoveries:[],expenses:[],cycles:[]};
  user=null;currentAccess=null;professionalProfile=null;activeAppUserId=null;
  clinicalPatientId=null;clinicalAssessmentId=null;
@@ -974,6 +979,7 @@ async function startApp(){
   // Registra o último acesso sem impedir o login caso a coluna ainda não tenha sido criada.
   const {error:lastAccessError}=await sb.rpc('record_professional_last_access');
   if(lastAccessError)console.warn('Não foi possível registrar o último acesso:',lastAccessError.message);
+  startUserPresence();
   $('accessStatusView').classList.add('hidden');$('loginView').classList.add('hidden');
   const isAdmin=access.role==='admin';
   $('app').classList.toggle('admin-mode',isAdmin);
@@ -1015,15 +1021,99 @@ async function startApp(){
  }catch(e){alert('Não foi possível carregar os dados: '+(e.message||e));}
  finally{startingApp=false;}
 }
+function renderAdminAccessRows(){
+ const body=$('adminAccessRows');
+ if(!body)return;
+ body.innerHTML=adminAccessCache.map(a=>{
+  const profile=adminAccessProfileCache[a.user_id]||{};
+  const isOnline=onlineProfessionalIds.has(a.user_id);
+  const presence=`<span class="pill" style="background:${isOnline?'#e5f5eb':'#f0f0f0'};color:${isOnline?'#237747':'#686868'};white-space:nowrap"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${isOnline?'#24a05a':'#9a9a9a'};margin-right:5px"></span>${isOnline?'Online':'Offline'}</span>`;
+  const actions=a.role==='admin'?'Administrador':`${a.status==='approved'?`<button class="smallbtn danger" onclick="setProfessionalStatus('${a.user_id}','blocked')">Bloquear</button>`:a.status==='pending'?`<button class="smallbtn" onclick="setProfessionalStatus('${a.user_id}','approved')">Aprovar</button><button class="smallbtn danger" onclick="setProfessionalStatus('${a.user_id}','blocked')">Recusar</button>`:`<button class="smallbtn" onclick="setProfessionalStatus('${a.user_id}','approved')">Desbloquear</button>`}<button class="smallbtn danger" onclick="deleteProfessional('${a.user_id}')">Excluir cadastro</button>`;
+  return `<tr><td>${esc(a.role==='admin'?'VINÍCIUS':(profile.display_name||a.display_name||'—'))}</td><td>${presence}</td><td>${esc(a.email)}</td><td>${esc(profile.crefito||a.crefito||'—')}</td><td><span class="pill">${esc(a.status)}</span></td><td>${a.created_at?new Date(a.created_at).toLocaleDateString('pt-BR'):'—'}</td><td>${a.last_access_at?new Date(a.last_access_at).toLocaleString('pt-BR'):'Nunca acessou'}</td><td>${actions}</td></tr>`;
+ }).join('')||'<tr><td colspan="8" class="empty">Nenhum profissional cadastrado.</td></tr>';
+}
+
 async function loadAdminAccess(){
  if(currentAccess?.role!=='admin')return;
- const body=$('adminAccessRows');body.innerHTML='<tr><td colspan="7">Carregando...</td></tr>';
+ const body=$('adminAccessRows');body.innerHTML='<tr><td colspan="8">Carregando...</td></tr>';
  const {data,error}=await sb.from('professional_access').select('user_id,email,display_name,crefito,role,status,created_at,last_access_at').order('created_at',{ascending:false});
  if(error){msg('adminAccessMessage',error.message);return;}
  const {data:profiles,error:profilesError}=await sb.rpc('get_admin_professional_profiles');
  if(profilesError){msg('adminAccessMessage','Não foi possível carregar os perfis: '+profilesError.message);return;}
- const profileByUser=Object.fromEntries((profiles||[]).map(p=>[p.user_id,p]));
- body.innerHTML=data.map(a=>{const profile=profileByUser[a.user_id]||{};return `<tr><td>${esc(a.role==='admin'?'VINÍCIUS':(profile.display_name||a.display_name||'—'))}</td><td>${esc(a.email)}</td><td>${esc(profile.crefito||a.crefito||'—')}</td><td><span class="pill">${esc(a.status)}</span></td><td>${new Date(a.created_at).toLocaleDateString('pt-BR')}</td><td>${a.last_access_at?new Date(a.last_access_at).toLocaleString('pt-BR'):'Nunca acessou'}</td><td>${a.role==='admin'?'Administrador':`${a.status==='approved'?`<button class=\"smallbtn danger\" onclick=\"setProfessionalStatus('${a.user_id}','blocked')\">Bloquear</button>`:a.status==='pending'?`<button class=\"smallbtn\" onclick=\"setProfessionalStatus('${a.user_id}','approved')\">Aprovar</button><button class=\"smallbtn danger\" onclick=\"setProfessionalStatus('${a.user_id}','blocked')\">Recusar</button>`:`<button class=\"smallbtn\" onclick=\"setProfessionalStatus('${a.user_id}','approved')\">Desbloquear</button>`}<button class=\"smallbtn danger\" onclick=\"deleteProfessional('${a.user_id}')\">Excluir cadastro</button>`}</td></tr>`}).join('')||'<tr><td colspan="7" class="empty">Nenhum profissional cadastrado.</td></tr>';
+ adminAccessCache=data||[];
+ adminAccessProfileCache=Object.fromEntries((profiles||[]).map(p=>[p.user_id,p]));
+ await loadAdminPresence();
+ renderAdminAccessRows();
+}
+
+function setAdminLiveText(id,text,ok=true){const el=$(id);if(el){el.textContent='● '+text;el.style.color=ok?'#287a50':'#a66a18';}}
+async function publishUserPresence(){
+ if(!sb||!user||!currentAccess||!userPresenceSessionId)return;
+ const now=new Date().toISOString();
+ const {error}=await sb.from('vgb_user_presence').upsert({
+  session_id:userPresenceSessionId,
+  user_id:user.id,
+  role:currentAccess.role||'professional',
+  last_seen_at:now
+ },{onConflict:'session_id'});
+ if(error)console.warn('Falha ao atualizar presença:',error.message);
+}
+function startUserPresence(){
+ if(!sb||!user||!currentAccess||userPresenceHeartbeatTimer)return;
+ userPresenceSessionId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));
+ publishUserPresence();
+ userPresenceHeartbeatTimer=setInterval(publishUserPresence,25000);
+}
+async function stopUserPresence(removeRow=false){
+ if(userPresenceHeartbeatTimer){clearInterval(userPresenceHeartbeatTimer);userPresenceHeartbeatTimer=null;}
+ const uid=user?.id,sessionId=userPresenceSessionId;
+ userPresenceSessionId=null;
+ if(removeRow&&sb&&uid&&sessionId){
+  const {error}=await sb.from('vgb_user_presence').delete().eq('session_id',sessionId).eq('user_id',uid);
+  if(error)console.warn('Não foi possível encerrar presença imediatamente:',error.message);
+ }
+}
+async function loadAdminPresence(){
+ if(currentAccess?.role!=='admin'||!sb)return;
+ const cutoff=new Date(Date.now()-75000).toISOString();
+ const {data,error}=await sb.from('vgb_user_presence').select('user_id,last_seen_at').gte('last_seen_at',cutoff);
+ if(error){console.warn('Não foi possível consultar presença:',error.message);return;}
+ onlineProfessionalIds=new Set((data||[]).map(row=>row.user_id));
+ renderAdminAccessRows();
+}
+function stopAdminAccessRealtime(){
+ if(adminAccessRefreshTimer){clearTimeout(adminAccessRefreshTimer);adminAccessRefreshTimer=null;}
+ if(adminPresenceRefreshTimer){clearInterval(adminPresenceRefreshTimer);adminPresenceRefreshTimer=null;}
+ if(adminAccessRealtimeChannel&&sb){sb.removeChannel(adminAccessRealtimeChannel);adminAccessRealtimeChannel=null;}
+}
+function scheduleAdminAccessRefresh(){
+ if(currentAccess?.role!=='admin'||document.visibilityState==='hidden')return;
+ if(adminAccessRefreshTimer)clearTimeout(adminAccessRefreshTimer);
+ adminAccessRefreshTimer=setTimeout(()=>{
+  adminAccessRefreshTimer=null;
+  loadAdminAccess();
+  loadAdminAccessHistory();
+ },220);
+}
+function startAdminAccessRealtime(){
+ if(currentAccess?.role!=='admin'||!sb||adminAccessRealtimeChannel)return;
+ setAdminLiveText('adminAccessLiveStatus','Conectando atualização em tempo real...');
+ setAdminLiveText('adminAccessHistoryLiveStatus','Conectando atualização em tempo real...');
+ adminAccessRealtimeChannel=sb.channel('vgb-admin-access-'+(user?.id||'admin'))
+  .on('postgres_changes',{event:'*',schema:'public',table:'professional_access'},scheduleAdminAccessRefresh)
+  .on('postgres_changes',{event:'*',schema:'public',table:'vgb_user_presence'},scheduleAdminAccessRefresh)
+  .subscribe(state=>{
+   if(state==='SUBSCRIBED'){
+    setAdminLiveText('adminAccessLiveStatus','Atualização em tempo real ativa');
+    setAdminLiveText('adminAccessHistoryLiveStatus','Atualização em tempo real ativa');
+   }else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT'){
+    setAdminLiveText('adminAccessLiveStatus','Tempo real indisponível; atualize ao abrir Administração',false);
+    setAdminLiveText('adminAccessHistoryLiveStatus','Tempo real indisponível; atualize ao abrir Administração',false);
+   }
+  });
+ if(!adminPresenceRefreshTimer)adminPresenceRefreshTimer=setInterval(()=>{
+  if(currentAccess?.role==='admin'&&document.visibilityState!=='hidden')loadAdminPresence();
+ },15000);
 }
 
 async function loadAdminAccessHistory(){
