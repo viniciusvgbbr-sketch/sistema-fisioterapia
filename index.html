@@ -307,7 +307,7 @@
 <section id="dashboardPage"><div class="cards"><div class="card"><span>Pacientes cadastrados</span><strong id="kPatients">0</strong></div><div class="card"><span>Total de sessões contratadas</span><strong id="kTotalSessions">0</strong></div>
 <div class="card"><span>Sessões realizadas</span><strong id="kSessions">0</strong></div><div class="card"><span>Sessões restantes</span><strong id="kRemaining">0</strong></div><div class="card"><span>Recebido</span><strong id="kPaid">R$ 0,00</strong></div><div class="card"><span>Recebido neste mês</span><strong id="kMonth">R$ 0,00</strong></div><div class="card"><span>A receber</span><strong id="kDue">R$ 0,00</strong></div><div class="card"><span>Valor total contratado</span><strong id="kTotal">R$ 0,00</strong></div></div><div class="grid2"><div class="panel"><h3>Próximos atendimentos</h3><div id="nextList" class="empty">Nenhum atendimento agendado.</div></div><div class="panel"><h3>Atalhos</h3><div class="actions"><button onclick="showPage('patients')">Cadastrar paciente</button><button class="secondary" onclick="showPage('sessions')">Registrar sessão</button><button class="secondary" onclick="showPage('finance')">Ver financeiro</button></div></div></div></section>
 <section id="patientsPage" class="hidden"><div class="panel"><div class="toolbar"><h3>Pacientes</h3><input id="patientSearch" placeholder="Buscar paciente..."></div><form id="patientForm" class="formgrid"><input type="hidden" id="pId"><div><label>Nome completo *</label><input id="pName" required></div><div><label>Telefone</label><input id="pPhone" placeholder="(00) 00000-0000"></div><div><label>Data de nascimento</label><input id="pBirth" type="date"></div><div><label>Modelo de cobrança</label><select id="pModel"><option>Por sessão</option><option>Pacote</option><option>Mensal</option></select></div><div><label>Valor combinado (R$)</label><input id="pValue" type="number" min="0" step=".01"></div><div><label>Quantidade no pacote</label><input id="pQty" type="number" min="1"></div><div class="wide"><label>Observações administrativas</label><textarea id="pNotes" rows="2"></textarea></div><div class="wide actions"><button>Salvar paciente</button><button type="button" class="secondary" id="cancelPatient">Limpar</button></div></form><div id="patientError" class="error"></div></div><div class="panel"><h3>Lista de pacientes</h3><div class="table-wrap"><table><thead><tr><th>Nome</th><th>Telefone</th><th>Cobrança</th><th>Valor combinado</th><th>Pacote</th><th>Realizadas</th><th>Restantes</th><th>Em aberto</th><th>Ações</th></tr></thead><tbody id="patientRows"></tbody></table></div></div></section>
-<section id="sessionsPage" class="hidden"><div class="panel"><h3>Registrar sessão ou atendimento</h3><form id="sessionForm" class="formgrid"><div><label>Paciente *</label><select id="sPatient" required></select></div><div><label>Data e horário *</label><input id="sDate" type="datetime-local" required></div><div><label>Status</label><select id="sStatus"><option>Agendada</option><option>Realizada</option><option>Cancelada</option><option>Faltou</option></select></div><div class="wide"><label>Descrição breve</label><input id="sDesc" placeholder="Ex.: sessão de acompanhamento"></div><div class="wide"><button>Salvar atendimento</button></div></form><div id="sessionError" class="error"></div></div><div class="panel"><h3>Histórico de sessões</h3><div class="table-wrap"><table><thead><tr><th>Data</th><th>Paciente</th><th>Descrição</th><th>Status</th><th>Valor</th><th></th></tr></thead><tbody id="sessionRows"></tbody></table></div></div></section>
+<section id="sessionsPage" class="hidden"><div class="panel"><h3>Registrar sessão ou atendimento</h3><form id="sessionForm" class="formgrid"><div><label>Paciente *</label><select id="sPatient" required></select></div><div><label>Data e horário *</label><input id="sDate" type="datetime-local" required></div><div><label>Status</label><select id="sStatus"><option>Agendada</option><option>Realizada</option><option>Cancelada</option><option>Faltou</option></select></div><div class="wide"><label>Descrição breve</label><input id="sDesc" placeholder="Ex.: sessão de acompanhamento"></div><div class="wide"><button>Salvar atendimento</button></div></form><div id="sessionError" class="error"></div></div><div class="panel"><h3>Histórico de sessões</h3><p class="muted">Acompanhe a evolução do status de cada agendamento.</p><div class="table-wrap"><table><thead><tr><th>Data</th><th>Paciente</th><th>Descrição</th><th>Status atual</th><th>Histórico do status</th><th></th></tr></thead><tbody id="sessionRows"></tbody></table></div></div></section>
 <section id="financePage" class="hidden">
 <div class="panel"><h3>Registrar pagamento</h3><form id="payForm" class="formgrid"><div><label>Paciente *</label><select id="payPatient" required></select></div><div><label>Data do pagamento</label><input id="payDate" type="date" required></div><div><label>Valor (R$) *</label><input id="payValue" type="number" min=".01" step=".01" required></div><div><label>Forma de pagamento</label><select id="payMethod"><option>PIX</option><option>Dinheiro</option><option>Cartão de débito</option><option>Cartão de crédito</option><option>Transferência</option><option>Outro</option></select></div><div><label>Referente a</label><input id="payDesc" placeholder="Sessão, pacote ou mensalidade"></div><div><label>Situação</label><select id="payStatus"><option>Recebido</option><option>Pendente</option></select></div><div class="wide"><button>Registrar pagamento</button></div></form><div id="payError" class="error"></div></div>
 
@@ -365,7 +365,7 @@
 </table>
 </div>
 </div>
-</section><section id="agendaPage" class="hidden"><div class="panel"><h3>Agenda de atendimentos</h3><p class="muted">A agenda reúne os atendimentos registrados na aba Sessões.</p><div id="agendaList" class="empty">Nenhum atendimento.</div></div></section><section id="clinicalPage" class="hidden">
+</section><section id="agendaPage" class="hidden"><div class="panel"><h3>Agenda de atendimentos</h3><p class="muted">A agenda reúne os atendimentos ainda agendados. Registre aqui quando o paciente comparecer, cancelar ou faltar.</p><div id="agendaList" class="empty">Nenhum atendimento.</div></div><div class="grid2"><div class="panel"><h3>Histórico de cancelamentos</h3><div id="agendaCancelledList" class="empty">Nenhuma sessão cancelada.</div></div><div class="panel"><h3>Histórico de faltas</h3><div id="agendaMissedList" class="empty">Nenhuma falta registrada.</div></div></div></section><section id="clinicalPage" class="hidden">
  <div class="panel"><div class="toolbar"><div><h3>Prontuário de fisioterapia</h3><p class="muted">Localize um paciente para abrir sua avaliação, evoluções e documentos.</p></div><input id="clinicalSearch" placeholder="Buscar por nome ou telefone..."></div><div id="clinicalPatientList" class="clinical-patient-list"><p class="muted">Carregando pacientes...</p></div></div>
  <div id="clinicalRecord" class="hidden">
   <div class="panel"><div class="toolbar"><div><button type="button" class="secondary" id="clinicalBack">← Lista de pacientes</button><h2 id="clinicalPatientName" style="margin:12px 0 4px">Prontuário</h2><p id="clinicalPatientMeta" class="muted"></p></div><button type="button" id="clinicalPrint">Imprimir prontuário / PDF</button></div>
@@ -533,6 +533,8 @@ async function loadData(){
   patient:x.patient_id,
   date:x.scheduled_at,
   status:x.status,
+  createdAt:x.created_at||null,
+  updatedAt:x.updated_at||null,
   value:Number(x.value)||0,
   desc:x.description||''
  }));
@@ -807,7 +809,7 @@ devido=aplicarAjustesMensais(p,devido);
 const emAberto=Math.max(0,devido-recebidos);
 return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.phone)}</td><td>${esc(p.model)}</td><td>${money(p.value)}</td><td>${p.qty||'—'}</td><td>${realizadas}</td><td>${restantes===null?'—':restantes}<div style="background:#333;height:7px;border-radius:5px;margin-top:6px;width:100%;"><div style="background:#c9a24a;height:7px;border-radius:5px;width:${percentual}%;"></div></div><small>${Math.round(percentual)}% concluído</small></td><td>${money(emAberto)}</td><td>${p.model==='Pacote'&&!p.packageStartAt?`<button class="smallbtn secondary" onclick="repairCurrentAgreement('${p.id}')">Regularizar acordo</button>`:''}${p.qty&&restantes===0?`<button class="smallbtn secondary" onclick="newAgreement('${p.id}')">Novo acordo</button>`:''}<button class="smallbtn secondary" onclick="editPatient('${p.id}')">Editar</button><button class="smallbtn danger" onclick="delPatient('${p.id}')">Excluir</button></td></tr>`}).join('')||'<tr><td colspan="9" class="empty">Nenhum paciente cadastrado.</td></tr>';
  let opts='<option value="">Selecione...</option>'+data.patients.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');$('sPatient').innerHTML=opts;$('payPatient').innerHTML=opts;
- $('sessionRows').innerHTML=data.sessions.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(s=>`<tr><td>${new Date(s.date).toLocaleString('pt-BR')}</td><td>${esc(patientName(s.patient))}</td><td>${esc(s.desc)}</td><td><span class="pill">${esc(s.status)}</span></td><td><button class="smallbtn danger" onclick="delItem('sessions','${s.id}')">Excluir</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">Nenhuma sessão registrada.</td></tr>'; const filtroMes=$('filterMonth').value;const pagamentosPeriodo=[
+ $('sessionRows').innerHTML=data.sessions.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(s=>{const fluxo=s.status==='Agendada'?'Agendada (aguardando atendimento)':`Agendada → ${s.status}`;return `<tr><td>${new Date(s.date).toLocaleString('pt-BR')}</td><td>${esc(patientName(s.patient))}</td><td>${esc(s.desc)}</td><td><span class="pill">${esc(s.status)}</span></td><td><strong>${esc(fluxo)}</strong>${s.updatedAt?`<small class="muted" style="display:block">Atualizada em ${new Date(s.updatedAt).toLocaleString('pt-BR')}</small>`:''}</td><td><button class="smallbtn danger" onclick="delItem('sessions','${s.id}')">Excluir</button></td></tr>`}).join('')||'<tr><td colspan="6" class="empty">Nenhuma sessão registrada.</td></tr>'; const filtroMes=$('filterMonth').value;const pagamentosPeriodo=[
  ...data.payments,
  ...data.recoveries.map(r=>({
   id:r.id,
@@ -842,7 +844,12 @@ $('payRows').innerHTML=pagamentosPeriodo.map(p=>`<tr>
  let upcoming=data.sessions.filter(s=>s.status==='Agendada').sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  let list=upcoming.map(s=>`<p>📅 <b>${new Date(s.date).toLocaleString('pt-BR')}</b> — ${esc(patientName(s.patient))}</p>`).join('')||'Nenhum atendimento agendado.';
  $('nextList').innerHTML=list;
- $('agendaList').innerHTML=upcoming.map(s=>`<div class="agenda-item" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap"><div><b>📅 ${new Date(s.date).toLocaleString('pt-BR')}</b><div>${esc(patientName(s.patient))}</div>${s.desc?`<small class="muted">${esc(s.desc)}</small>`:''}</div><button type="button" class="smallbtn" onclick="markSessionRealized('${s.id}')">REALIZADA</button></div>`).join('')||'<p class="empty">Nenhum atendimento agendado.</p>';
+ $('agendaList').innerHTML=upcoming.map(s=>`<div class="agenda-item" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap"><div><b>📅 ${new Date(s.date).toLocaleString('pt-BR')}</b><div>${esc(patientName(s.patient))}</div>${s.desc?`<small class="muted">${esc(s.desc)}</small>`:''}</div><div class="actions"><button type="button" class="smallbtn" onclick="markSessionRealized('${s.id}')">REALIZADA</button><button type="button" class="smallbtn secondary" onclick="markSessionOutcome('${s.id}','Cancelada')">CANCELAR</button><button type="button" class="smallbtn danger" onclick="markSessionOutcome('${s.id}','Faltou')">FALTOU</button></div></div>`).join('')||'<p class="empty">Nenhum atendimento agendado.</p>';
+ const cancelled=data.sessions.filter(s=>s.status==='Cancelada').sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ const missed=data.sessions.filter(s=>s.status==='Faltou').sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ const historyCard=s=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${esc(patientName(s.patient))}</b><div>${new Date(s.date).toLocaleString('pt-BR')}</div>${s.desc?`<small class="muted">${esc(s.desc)}</small>`:''}<div><small class="muted">Status: ${esc(s.status)} · ${esc(s.status==='Cancelada'?'Agendada → Cancelada':'Agendada → Faltou')}</small></div></div>`;
+ $('agendaCancelledList').innerHTML=cancelled.map(historyCard).join('')||'<p class="empty">Nenhuma sessão cancelada.</p>';
+ $('agendaMissedList').innerHTML=missed.map(historyCard).join('')||'<p class="empty">Nenhuma falta registrada.</p>';
 $('recoveryRows').innerHTML=data.recoveries.map(r=>`<tr>
 <td>${new Date(r.date+'T12:00:00').toLocaleDateString('pt-BR')}</td>
 <td>${esc(r.name)}</td>
@@ -1406,6 +1413,24 @@ async function renewPackage(id){
 }
 async function delPatient(id){if(!confirm('Excluir este paciente? Se houver sessões ou pagamentos vinculados, o banco poderá impedir a exclusão.'))return;const {error}=await sb.from('patients').delete().eq('id',id);if(error){alert('Não foi possível excluir: '+error.message);return}await loadData()}
 $('cancelPatient').onclick=()=>{$('patientForm').reset();$('pId').value='';msg('patientError','')};
+
+async function markSessionOutcome(id,status){
+ const session=data.sessions.find(s=>s.id===id);
+ if(!session||session.status!=='Agendada'){
+  alert('Este agendamento já foi atualizado. Atualize a página para conferir o histórico.');
+  return;
+ }
+ const patient=patientName(session.patient);
+ const verb=status==='Cancelada'?'cancelar':'registrar a falta de';
+ const message=status==='Cancelada'?'O agendamento sairá da lista principal e ficará no histórico de cancelamentos.':'O agendamento sairá da lista principal e ficará no histórico de faltas. Nenhuma sessão será descontada do pacote.';
+ if(!confirm('Confirmar '+verb+' '+patient+'?\n\n'+message))return;
+ const {data:updated,error}=await sb.from('sessions').update({status}).eq('id',id).eq('status','Agendada').select('id').maybeSingle();
+ if(error){alert('Não foi possível atualizar o agendamento: '+error.message);return;}
+ if(!updated){alert('Este agendamento já foi atualizado em outra tela. O saldo não foi alterado.');await loadData();return;}
+ await loadData();
+ alert(status==='Cancelada'?'Agendamento cancelado e arquivado no histórico.':'Falta registrada no histórico. Nenhuma sessão foi descontada.');
+}
+
 async function markSessionRealized(id){
  const session=data.sessions.find(s=>s.id===id);
  if(!session||session.status!=='Agendada'){
