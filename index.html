@@ -839,7 +839,10 @@ $('payRows').innerHTML=pagamentosPeriodo.map(p=>`<tr>
 <button class="smallbtn danger" onclick="delItem('${p.patientName?'recoveries':'payments'}','${p.id}')">Excluir</button>
 </td>
 </tr>`).join('')||'<tr><td colspan="7" class="empty">Nenhum pagamento registrado.</td></tr>';
- let upcoming=data.sessions.filter(s=>s.status==='Agendada').sort((a,b)=>String(a.date).localeCompare(String(b.date)));let list=upcoming.map(s=>`<p>📅 <b>${new Date(s.date).toLocaleString('pt-BR')}</b> — ${esc(patientName(s.patient))}</p>`).join('')||'Nenhum atendimento agendado.';$('nextList').innerHTML=list;$('agendaList').innerHTML=list;
+ let upcoming=data.sessions.filter(s=>s.status==='Agendada').sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ let list=upcoming.map(s=>`<p>📅 <b>${new Date(s.date).toLocaleString('pt-BR')}</b> — ${esc(patientName(s.patient))}</p>`).join('')||'Nenhum atendimento agendado.';
+ $('nextList').innerHTML=list;
+ $('agendaList').innerHTML=upcoming.map(s=>`<div class="agenda-item" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap"><div><b>📅 ${new Date(s.date).toLocaleString('pt-BR')}</b><div>${esc(patientName(s.patient))}</div>${s.desc?`<small class="muted">${esc(s.desc)}</small>`:''}</div><button type="button" class="smallbtn" onclick="markSessionRealized('${s.id}')">REALIZADA</button></div>`).join('')||'<p class="empty">Nenhum atendimento agendado.</p>';
 $('recoveryRows').innerHTML=data.recoveries.map(r=>`<tr>
 <td>${new Date(r.date+'T12:00:00').toLocaleDateString('pt-BR')}</td>
 <td>${esc(r.name)}</td>
@@ -1403,6 +1406,23 @@ async function renewPackage(id){
 }
 async function delPatient(id){if(!confirm('Excluir este paciente? Se houver sessões ou pagamentos vinculados, o banco poderá impedir a exclusão.'))return;const {error}=await sb.from('patients').delete().eq('id',id);if(error){alert('Não foi possível excluir: '+error.message);return}await loadData()}
 $('cancelPatient').onclick=()=>{$('patientForm').reset();$('pId').value='';msg('patientError','')};
+async function markSessionRealized(id){
+ const session=data.sessions.find(s=>s.id===id);
+ if(!session||session.status!=='Agendada'){
+  alert('Este agendamento já foi atualizado. Atualize a página para conferir o histórico.');
+  return;
+ }
+ const patient=patientName(session.patient);
+ if(!confirm('Confirmar que a sessão de '+patient+' foi realizada?\n\nAo confirmar, ela será registrada no histórico e descontará uma sessão do pacote, quando aplicável.'))return;
+ // Atualização condicional: somente registros ainda Agendados podem ser concluídos.
+ // Isso impede que cliques repetidos ou simultâneos gerem baixa duplicada.
+ const {data:updated,error}=await sb.from('sessions').update({status:'Realizada'}).eq('id',id).eq('status','Agendada').select('id').maybeSingle();
+ if(error){alert('Não foi possível concluir a sessão: '+error.message);return;}
+ if(!updated){alert('Esta sessão já foi concluída ou alterada em outra tela. O saldo não foi descontado novamente.');await loadData();return;}
+ await loadData();
+ alert('Sessão marcada como REALIZADA. O saldo do paciente foi atualizado.');
+}
+
 $('sessionForm').onsubmit=async e=>{
 e.preventDefault();
 msg('sessionError','');
