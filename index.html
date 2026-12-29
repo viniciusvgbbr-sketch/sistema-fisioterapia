@@ -1524,7 +1524,7 @@ function receiptDocumentMarkup({brand,kind,number,name,value,description,date,me
  <div class="receipt-field wide"><span>Descrição / Referente a</span><strong>${esc(description||'Serviços de fisioterapia')}</strong></div>
  </div>
  <div class="receipt-note">Declaramos, para os devidos fins, o registro do pagamento acima identificado no sistema VGB. A autenticidade pode ser consultada pelo QR Code deste documento.</div>
- <div class="signature"><div class="line"></div><strong>${esc(brand.name)}</strong><br>Fisioterapeuta · CREFITO: ${esc(brand.crefito||'Não informado')}${brand.clinic?`<br>${esc(brand.clinic)}`:''}</div>${receiptQrBlock()}</div>`;
+ <div class="signature"><div class="line"></div><strong>${esc(brand.name)}</strong><br>CREFITO: ${esc(brand.crefito||'Não informado')}${brand.clinic?`<br>${esc(brand.clinic)}`:''}</div>${receiptQrBlock()}</div>`;
 }
 function renderReceiptQr(win,url){
  const node=win.document.getElementById('receiptQr');
