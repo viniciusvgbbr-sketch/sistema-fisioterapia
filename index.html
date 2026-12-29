@@ -421,7 +421,7 @@
 <div class="notice" style="margin-top:16px"><b>Privacidade:</b> os arquivos podem conter dados pessoais e informações clínicas sensíveis. Guarde o backup em local protegido e compartilhe somente com pessoas autorizadas. A importação nunca apaga os dados atuais.</div>
 <div class="panel" style="margin-top:16px"><h3>Planilha modelo para outros sistemas</h3><p>Para importar de outro software, use um CSV com as colunas nome, telefone, data_nascimento, modelo_cobranca, valor_combinado, quantidade_pacote e observacoes. A importação externa por CSV cadastra pacientes; prontuários e anexos de outros sistemas exigem exportação estruturada compatível.</p><button type="button" class="secondary" id="backupCsvTemplateBtn">Baixar modelo CSV</button></div>
 </div></section>
-<section id="supportPage" class="hidden"><div class="panel"><h3>Suporte</h3><p class="muted" id="supportIntro">Envie uma mensagem ao administrador. Você poderá acompanhar a resposta por aqui.</p><div id="supportStatus" class="error" aria-live="polite"></div><p id="supportLiveStatus" class="muted" aria-live="polite" style="margin:-4px 0 12px;color:#287a50;font-size:12px">● Conectando ao chat em tempo real...</p><div id="supportThreads" style="display:none;margin-bottom:14px"></div><div id="supportMessages" style="border:1px solid var(--line);border-radius:10px;padding:14px;min-height:180px;max-height:420px;overflow-y:auto;margin-bottom:14px;background:#faf9f6"><p class="muted">Carregando conversa...</p></div><form id="supportForm"><label for="supportInput">Sua mensagem</label><textarea id="supportInput" rows="3" maxlength="3000" required placeholder="Digite sua mensagem para o suporte..." style="width:100%;margin:8px 0 12px"></textarea><button type="submit">Enviar mensagem</button></form></div></section><section id="adminPage" class="hidden"><div class="panel"><h3>Solicitações de acesso</h3><p class="muted">Aprove, bloqueie ou reative o acesso dos fisioterapeutas.</p><p id="adminAccessLiveStatus" class="muted" aria-live="polite" style="margin:-6px 0 12px;color:#287a50;font-size:12px">● Conectando atualização em tempo real...</p><div id="adminAccessMessage" class="error" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Profissional</th><th>Presença</th><th>E-mail</th><th>CREFITO</th><th>Status</th><th>Cadastro</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="adminAccessRows"></tbody></table></div></div><div class="panel" style="margin-top:20px"><h3>Histórico de acessos</h3><p class="muted">Últimas 100 entradas no sistema, da mais recente para a mais antiga.</p><p id="adminAccessHistoryLiveStatus" class="muted" aria-live="polite" style="margin:-6px 0 12px;color:#287a50;font-size:12px">● Conectando atualização em tempo real...</p><div class="table-wrap" style="max-height:360px;overflow-y:auto;overflow-x:auto"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>Data e horário do acesso</th></tr></thead><tbody id="adminAccessHistoryRows"><tr><td colspan="3">Carregando histórico...</td></tr></tbody></table></div></div><div class="panel" style="margin-top:20px"><h3>Histórico de atividades</h3><p class="muted">Últimos 100 registros reais realizados pelos usuários. Atualização automática em tempo real, sem precisar recarregar a página.</p><p id="adminActivityLiveStatus" class="muted" aria-live="polite" style="margin:-6px 0 12px;color:#287a50;font-size:12px">● Conectando atualização em tempo real...</p><div class="table-wrap" style="max-height:420px;overflow-y:auto;overflow-x:auto"><table><thead><tr><th>Usuário</th><th>Atividade</th><th>Área</th><th>Registro</th><th>Data e horário</th></tr></thead><tbody id="adminActivityHistoryRows"><tr><td colspan="5">Carregando atividades...</td></tr></tbody></table></div></div></section>
+<section id="supportPage" class="hidden"><div class="panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><h3 style="margin:0">Suporte</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="supportFinalizeBtn" class="smallbtn danger" style="display:none">Finalizar suporte</button><button type="button" id="supportReopenBtn" class="smallbtn secondary" style="display:none">Reabrir suporte</button></div></div><p class="muted" id="supportIntro">Envie uma mensagem ao administrador. Você poderá acompanhar a resposta por aqui.</p><div id="supportStatus" class="error" aria-live="polite"></div><p id="supportLiveStatus" class="muted" aria-live="polite" style="margin:-4px 0 12px;color:#287a50;font-size:12px">● Conectando ao chat em tempo real...</p><div id="supportThreads" style="display:none;margin-bottom:14px"></div><div id="supportConversationState" class="notice" style="display:none;margin:0 0 12px"></div><div id="supportMessages" style="border:1px solid var(--line);border-radius:10px;padding:14px;min-height:180px;max-height:420px;overflow-y:auto;margin-bottom:14px;background:#faf9f6"><p class="muted">Carregando conversa...</p></div><form id="supportForm"><label for="supportInput">Sua mensagem</label><textarea id="supportInput" rows="3" maxlength="3000" placeholder="Digite sua mensagem para o suporte..." style="width:100%;margin:8px 0 10px"></textarea><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><button type="submit" id="supportSendBtn">Enviar mensagem</button><button type="button" class="secondary" id="supportImageBtn">Enviar foto</button><input type="file" id="supportImageInput" accept="image/*" hidden><button type="button" class="secondary" id="supportRecordBtn">Gravar áudio</button><span id="supportMediaHint" class="muted" style="font-size:12px"></span></div></form></div></section><section id="adminPage" class="hidden"><div class="panel"><h3>Solicitações de acesso</h3><p class="muted">Aprove, bloqueie ou reative o acesso dos fisioterapeutas.</p><p id="adminAccessLiveStatus" class="muted" aria-live="polite" style="margin:-6px 0 12px;color:#287a50;font-size:12px">● Conectando atualização em tempo real...</p><div id="adminAccessMessage" class="error" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Profissional</th><th>Presença</th><th>E-mail</th><th>CREFITO</th><th>Status</th><th>Cadastro</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="adminAccessRows"></tbody></table></div></div><div class="panel" style="margin-top:20px"><h3>Histórico de acessos</h3><p class="muted">Últimas 100 entradas no sistema, da mais recente para a mais antiga.</p><p id="adminAccessHistoryLiveStatus" class="muted" aria-live="polite" style="margin:-6px 0 12px;color:#287a50;font-size:12px">● Conectando atualização em tempo real...</p><div class="table-wrap" style="max-height:360px;overflow-y:auto;overflow-x:auto"><table><thead><tr><th>Profissional</th><th>E-mail</th><th>Data e horário do acesso</th></tr></thead><tbody id="adminAccessHistoryRows"><tr><td colspan="3">Carregando histórico...</td></tr></tbody></table></div></div><div class="panel" style="margin-top:20px"><h3>Histórico de atividades</h3><p class="muted">Últimos 100 registros reais realizados pelos usuários. Atualização automática em tempo real, sem precisar recarregar a página.</p><p id="adminActivityLiveStatus" class="muted" aria-live="polite" style="margin:-6px 0 12px;color:#287a50;font-size:12px">● Conectando atualização em tempo real...</p><div class="table-wrap" style="max-height:420px;overflow-y:auto;overflow-x:auto"><table><thead><tr><th>Usuário</th><th>Atividade</th><th>Área</th><th>Registro</th><th>Data e horário</th></tr></thead><tbody id="adminActivityHistoryRows"><tr><td colspan="5">Carregando atividades...</td></tr></tbody></table></div></div></section>
 </main></div>
 <script>
 // CONFIGURAÇÃO: substitua apenas os dois valores abaixo pelos dados do seu projeto Supabase.
@@ -461,8 +461,22 @@ function showPage(p){
 }
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 let supportSelectedUserId=null;let supportUnreadTimer=null;let supportRealtimeChannel=null;
+let supportConversationClosed=false,supportRecorder=null,supportRecordChunks=[],supportRecordStream=null,supportRecordingTargetId=null,supportRecordTimer=null,supportMediaBusy=false;
+function supportTargetId(){return currentAccess?.role==='admin'?supportSelectedUserId:user?.id;}
+function setSupportComposerEnabled(enabled){
+ const ids=['supportInput','supportSendBtn','supportImageBtn','supportRecordBtn'];
+ ids.forEach(id=>{const el=$(id);if(el)el.disabled=!enabled||supportConversationClosed||supportMediaBusy;});
+ const f=$('supportFinalizeBtn'),r=$('supportReopenBtn');
+ if(f)f.style.display=supportConversationClosed?'none':(supportTargetId()?'inline-flex':'none');
+ if(r)r.style.display=supportConversationClosed?'inline-flex':'none';
+ const state=$('supportConversationState');
+ if(state){state.style.display=supportTargetId()?'block':'none';state.textContent=supportConversationClosed?'🔒 Atendimento finalizado. O envio de novas mensagens está bloqueado.':'● Atendimento aberto. Você pode enviar mensagens, fotos e áudios.';}
+}
 function stopSupportRealtime(){
  if(supportRealtimeChannel&&sb){sb.removeChannel(supportRealtimeChannel);supportRealtimeChannel=null;}
+ if(supportRecorder&&supportRecorder.state!=='inactive'){supportRecordingTargetId=null;supportRecordChunks=[];try{supportRecorder.stop();}catch(_){}}
+ if(supportRecordTimer){clearTimeout(supportRecordTimer);supportRecordTimer=null;}
+ if(supportRecordStream){supportRecordStream.getTracks().forEach(t=>t.stop());supportRecordStream=null;}
  const status=$('supportLiveStatus');if(status)status.textContent='● Chat em tempo real desconectado';
 }
 function startSupportRealtime(){
@@ -470,14 +484,16 @@ function startSupportRealtime(){
  const status=$('supportLiveStatus');if(status)status.textContent='● Conectando ao chat em tempo real...';
  supportRealtimeChannel=sb.channel('vgb-support-chat-'+user.id+'-'+Date.now())
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'support_messages'},async payload=>{
-    const row=payload.new||{};
-    await refreshSupportUnread();
+    const row=payload.new||{};await refreshSupportUnread();
     if(!$('supportPage').classList.contains('hidden')){
-      const target=currentAccess?.role==='admin'?supportSelectedUserId:user.id;
-      // Recarrega a lista de conversas do ADM e a conversa aberta; para o profissional,
-      // atualiza a conversa sem exigir recarga manual da página.
-      if(currentAccess?.role==='admin'||row.user_id===user.id||row.user_id===target)await loadSupport();
+      const target=supportTargetId();
+      if(currentAccess?.role==='admin')await loadSupport();
+      else if(row.user_id===user.id)await renderSupportConversation();
     }
+  })
+  .on('postgres_changes',{event:'*',schema:'public',table:'support_conversations'},async payload=>{
+    const row=payload.new||payload.old||{};
+    if(row.user_id===supportTargetId()&&!$('supportPage').classList.contains('hidden'))await renderSupportConversation();
   })
   .subscribe(state=>{
     const el=$('supportLiveStatus');if(!el)return;
@@ -495,37 +511,109 @@ async function refreshSupportUnread(){
  const badge=$('supportBadge');const n=count||0;badge.textContent=n>99?'99+':String(n);badge.style.display=n?'inline-flex':'none';
 }
 async function loadSupport(){
- const admin=currentAccess?.role==='admin';
- $('supportStatus').textContent='';
+ const admin=currentAccess?.role==='admin';$('supportStatus').textContent='';
  $('supportIntro').textContent=admin?'Escolha um profissional para visualizar e responder às solicitações.':'Envie uma mensagem ao administrador. Você poderá acompanhar a resposta por aqui.';
  if(admin){
   $('supportThreads').style.display='block';
   const {data:all,error}=await sb.from('support_messages').select('user_id,message,created_at').order('created_at',{ascending:false});
   if(error){msg('supportStatus',error.message);return;}
   const ids=[...new Set((all||[]).map(x=>x.user_id))];
-  if(!ids.length){$('supportThreads').innerHTML='<p class="muted">Ainda não há solicitações de suporte.</p>';$('supportMessages').innerHTML='<p class="muted">As conversas aparecerão aqui.</p>';return;}
+  if(!ids.length){$('supportThreads').innerHTML='<p class="muted">Ainda não há solicitações de suporte.</p>';$('supportMessages').innerHTML='<p class="muted">As conversas aparecerão aqui.</p>';setSupportComposerEnabled(false);return;}
   const {data:people}=await sb.from('professional_access').select('user_id,email,display_name').in('user_id',ids);
   const map=Object.fromEntries((people||[]).map(x=>[x.user_id,x]));
   $('supportThreads').innerHTML=ids.map(id=>{const p=map[id]||{};return `<button type="button" class="smallbtn ${supportSelectedUserId===id?'':'secondary'}" style="margin:3px" onclick="openSupportConversation('${id}')">${esc(p.display_name||p.email||'Profissional')}</button>`}).join('');
   if(!supportSelectedUserId||!ids.includes(supportSelectedUserId))supportSelectedUserId=ids[0];
   await renderSupportConversation();
- }else{
-  $('supportThreads').style.display='none';supportSelectedUserId=user.id;await renderSupportConversation();
- }
+ }else{$('supportThreads').style.display='none';supportSelectedUserId=user.id;await renderSupportConversation();}
 }
 async function openSupportConversation(id){if(currentAccess?.role!=='admin')return;supportSelectedUserId=id;await loadSupport();}
 async function renderSupportConversation(){
- const target=currentAccess?.role==='admin'?supportSelectedUserId:user.id;
- if(!target)return;
- const {data,error}=await sb.from('support_messages').select('id,user_id,sender_id,message,created_at').eq('user_id',target).order('created_at',{ascending:true});
+ const target=supportTargetId();if(!target)return;
+ const {data,error}=await sb.from('support_messages').select('id,user_id,sender_id,message,created_at,message_type,media_path,media_name,media_mime_type').eq('user_id',target).order('created_at',{ascending:true});
  if(error){msg('supportStatus',error.message);return;}
- $('supportMessages').innerHTML=(data||[]).map(m=>`<div style="margin:0 0 12px;text-align:${m.sender_id===user.id?'right':'left'}"><div style="display:inline-block;max-width:85%;padding:10px 12px;border-radius:10px;background:${m.sender_id===user.id?'#f1e6cc':'#fff'};border:1px solid var(--line);text-align:left"><strong style="font-size:12px">${m.sender_id===user.id?'Você':currentAccess?.role==='admin'?'Profissional':'Suporte'}</strong><div style="white-space:pre-wrap;margin:5px 0">${esc(m.message)}</div><small class="muted">${new Date(m.created_at).toLocaleString('pt-BR')}</small></div></div>`).join('')||'<p class="muted">Nenhuma mensagem ainda. Escreva abaixo para iniciar a conversa.</p>';
+ const rendered=await Promise.all((data||[]).map(async m=>{
+  let content=`<div style="white-space:pre-wrap;margin:5px 0">${esc(m.message||'')}</div>`;
+  if(m.media_path){
+   const {data:link,error:linkError}=await sb.storage.from('vgb-support-private').createSignedUrl(m.media_path,3600);
+   if(!linkError&&link?.signedUrl){
+    const url=esc(link.signedUrl);
+    if(m.message_type==='image')content=`<a href="${url}" target="_blank" rel="noopener"><img src="${url}" alt="Imagem enviada no suporte" loading="lazy" style="display:block;max-width:min(100%,320px);max-height:300px;border-radius:8px;margin:6px 0;object-fit:contain"></a>`;
+    else if(m.message_type==='audio')content=`<div style="margin:7px 0"><audio controls preload="none" src="${url}" style="max-width:260px;width:100%">Seu navegador não reproduz este áudio.</audio></div>`;
+   }else content+='<small class="muted">Anexo indisponível ou sem permissão.</small>';
+  }
+  const own=m.sender_id===user.id,label=own?'Você':(currentAccess?.role==='admin'?'Profissional':'Suporte');
+  return `<div style="margin:0 0 12px;text-align:${own?'right':'left'}"><div style="display:inline-block;max-width:85%;padding:10px 12px;border-radius:10px;background:${own?'#f1e6cc':'#fff'};border:1px solid var(--line);text-align:left"><strong style="font-size:12px">${label}</strong>${content}<small class="muted">${new Date(m.created_at).toLocaleString('pt-BR')}</small></div></div>`;
+ }));
+ $('supportMessages').innerHTML=rendered.join('')||'<p class="muted">Nenhuma mensagem ainda. Escreva abaixo para iniciar a conversa.</p>';
  $('supportMessages').scrollTop=$('supportMessages').scrollHeight;
+ const {data:conversation,error:conversationError}=await sb.from('support_conversations').select('status,closed_at,closed_by').eq('user_id',target).maybeSingle();
+ if(conversationError&&conversationError.code!=='PGRST116')console.warn('Não foi possível consultar o estado do suporte:',conversationError.message);
+ supportConversationClosed=conversation?.status==='closed';setSupportComposerEnabled(true);
  const {error:readError}=await sb.from('support_messages').update({read_at:new Date().toISOString()}).eq('user_id',target).neq('sender_id',user.id).is('read_at',null);
  if(readError)console.warn('Não foi possível marcar mensagens como lidas:',readError.message);
  await refreshSupportUnread();
 }
-$('supportForm').onsubmit=async e=>{e.preventDefault();const message=$('supportInput').value.trim();if(!message)return;const target=currentAccess?.role==='admin'?supportSelectedUserId:user.id;if(!target){msg('supportStatus','Selecione uma conversa.');return;}const {error}=await sb.from('support_messages').insert({user_id:target,sender_id:user.id,message});if(error){msg('supportStatus',error.message);return;}$('supportInput').value='';await renderSupportConversation();await refreshSupportUnread();};
+async function changeSupportConversationStatus(status){
+ const target=supportTargetId();if(!target)return;
+ const label=status==='closed'?'finalizar':'reabrir';
+ if(!confirm(`Confirma ${label} este atendimento? ${status==='closed'?'A conversa ficará bloqueada para novas mensagens, mas continuará disponível para consulta.':'A conversa será liberada novamente para mensagens.'}`))return;
+ const now=new Date().toISOString();
+ const row={user_id:target,status,closed_by:status==='closed'?user.id:null,closed_at:status==='closed'?now:null,updated_at:now};
+ const {error}=await sb.from('support_conversations').upsert(row,{onConflict:'user_id'});
+ if(error){msg('supportStatus','Não foi possível atualizar o atendimento: '+error.message);return;}
+ await renderSupportConversation();
+}
+async function sendSupportMedia(file,type){
+ const target=supportTargetId();if(!target||supportConversationClosed||!file)return;
+ const max=type==='image'?10*1024*1024:20*1024*1024;
+ if(file.size>max){msg('supportStatus',`Arquivo muito grande. Limite: ${type==='image'?'10 MB':'20 MB'}.`);return;}
+ supportMediaBusy=true;setSupportComposerEnabled(true);$('supportMediaHint').textContent='Enviando arquivo...';
+ const safe=String(file.name|| (type==='audio'?'mensagem-de-voz.webm':'imagem')).replace(/[^a-zA-Z0-9._-]/g,'_');
+ const path=`${target}/${Date.now()}_${crypto.randomUUID()}_${safe}`;
+ const {error:uploadError}=await sb.storage.from('vgb-support-private').upload(path,file,{upsert:false,contentType:file.type|| (type==='audio'?'audio/webm':'application/octet-stream')});
+ if(uploadError){supportMediaBusy=false;setSupportComposerEnabled(true);$('supportMediaHint').textContent='';msg('supportStatus','Falha ao enviar arquivo: '+uploadError.message);return;}
+ const message=type==='audio'?'Mensagem de voz':'Imagem enviada';
+ const {error}=await sb.from('support_messages').insert({user_id:target,sender_id:user.id,message,message_type:type,media_path:path,media_name:file.name||safe,media_mime_type:file.type||null,media_size:file.size});
+ if(error){await sb.storage.from('vgb-support-private').remove([path]);msg('supportStatus','O arquivo foi enviado, mas não foi anexado à conversa: '+error.message);}
+ supportMediaBusy=false;$('supportMediaHint').textContent='';setSupportComposerEnabled(true);
+ if(error)return;await renderSupportConversation();await refreshSupportUnread();
+}
+async function toggleSupportRecording(){
+ if(supportRecorder&&supportRecorder.state==='recording'){supportRecorder.stop();if(supportRecordTimer){clearTimeout(supportRecordTimer);supportRecordTimer=null;}$('supportRecordBtn').textContent='Gravar áudio';$('supportMediaHint').textContent='Finalizando áudio...';return;}
+ if(supportConversationClosed||supportMediaBusy)return;
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){msg('supportStatus','Gravação de áudio não é compatível com este navegador. Tente enviar uma imagem ou use outro navegador.');return;}
+ try{
+  const target=supportTargetId();supportRecordingTargetId=target;supportRecordStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  let mime='';for(const candidate of ['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4']){if(MediaRecorder.isTypeSupported?.(candidate)){mime=candidate;break;}}
+  supportRecordChunks=[];supportRecorder=new MediaRecorder(supportRecordStream,mime?{mimeType:mime}:undefined);
+  supportRecorder.ondataavailable=e=>{if(e.data?.size)supportRecordChunks.push(e.data);};
+  supportRecorder.onerror=e=>{msg('supportStatus','Falha na gravação: '+(e.error?.message||'erro desconhecido'));};
+  supportRecorder.onstop=async()=>{
+   const type=supportRecorder?.mimeType||mime||'audio/webm';const blob=new Blob(supportRecordChunks,{type});
+   if(supportRecordStream){supportRecordStream.getTracks().forEach(t=>t.stop());supportRecordStream=null;}
+   supportRecorder=null;supportRecordChunks=[];
+   if(blob.size&&supportRecordingTargetId===supportTargetId()){
+    const ext=type.includes('mp4')?'m4a':type.includes('ogg')?'ogg':'webm';
+    await sendSupportMedia(new File([blob],`audio-suporte-${Date.now()}.${ext}`,{type}), 'audio');
+   }else $('supportMediaHint').textContent='Gravação descartada porque a conversa foi alterada.';
+  };
+  supportRecorder.start();$('supportRecordBtn').textContent='Parar e enviar áudio';$('supportMediaHint').textContent='Gravando... máximo de 3 minutos';
+  supportRecordTimer=setTimeout(()=>{if(supportRecorder?.state==='recording')toggleSupportRecording();},180000);
+ }catch(e){if(supportRecordStream){supportRecordStream.getTracks().forEach(t=>t.stop());supportRecordStream=null;}msg('supportStatus','Não foi possível acessar o microfone: '+(e.message||e));}
+}
+$('supportForm').onsubmit=async e=>{
+ e.preventDefault();const message=$('supportInput').value.trim();if(!message)return;
+ const target=supportTargetId();if(!target){msg('supportStatus','Selecione uma conversa.');return;}
+ if(supportConversationClosed){msg('supportStatus','Este atendimento foi finalizado. Reabra-o para enviar novas mensagens.');return;}
+ const {error}=await sb.from('support_messages').insert({user_id:target,sender_id:user.id,message,message_type:'text'});
+ if(error){msg('supportStatus',error.message);return;}
+ $('supportInput').value='';await renderSupportConversation();await refreshSupportUnread();
+};
+$('supportImageBtn').onclick=()=>{if(!supportConversationClosed)$('supportImageInput').click();};
+$('supportImageInput').onchange=async e=>{const file=e.target.files?.[0];if(file)await sendSupportMedia(file,'image');e.target.value='';};
+$('supportRecordBtn').onclick=toggleSupportRecording;
+$('supportFinalizeBtn').onclick=()=>changeSupportConversationStatus('closed');
+$('supportReopenBtn').onclick=()=>changeSupportConversationStatus('open');
 function patientName(id){return data.patients.find(p=>p.id===id)?.name||'Paciente não encontrado'}
 function sessionBelongsToCurrentPackage(patient, session){
  if(patient.model!=='Pacote')return true;
