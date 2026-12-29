@@ -1062,7 +1062,7 @@ function startUserPresence(){
  if(!sb||!user||!currentAccess||userPresenceHeartbeatTimer)return;
  userPresenceSessionId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));
  publishUserPresence();
- userPresenceHeartbeatTimer=setInterval(publishUserPresence,25000);
+ userPresenceHeartbeatTimer=setInterval(publishUserPresence,8000);
 }
 async function stopUserPresence(removeRow=false){
  if(userPresenceHeartbeatTimer){clearInterval(userPresenceHeartbeatTimer);userPresenceHeartbeatTimer=null;}
@@ -1075,7 +1075,7 @@ async function stopUserPresence(removeRow=false){
 }
 async function loadAdminPresence(){
  if(currentAccess?.role!=='admin'||!sb)return;
- const cutoff=new Date(Date.now()-75000).toISOString();
+ const cutoff=new Date(Date.now()-25000).toISOString();
  const {data,error}=await sb.from('vgb_user_presence').select('user_id,last_seen_at').gte('last_seen_at',cutoff);
  if(error){console.warn('Não foi possível consultar presença:',error.message);return;}
  onlineProfessionalIds=new Set((data||[]).map(row=>row.user_id));
@@ -1093,6 +1093,7 @@ function scheduleAdminAccessRefresh(){
   adminAccessRefreshTimer=null;
   loadAdminAccess();
   loadAdminAccessHistory();
+  loadAdminPresence();
  },220);
 }
 function startAdminAccessRealtime(){
@@ -1113,7 +1114,7 @@ function startAdminAccessRealtime(){
   });
  if(!adminPresenceRefreshTimer)adminPresenceRefreshTimer=setInterval(()=>{
   if(currentAccess?.role==='admin'&&document.visibilityState!=='hidden')loadAdminPresence();
- },15000);
+ },5000);
 }
 
 async function loadAdminAccessHistory(){
@@ -1760,7 +1761,10 @@ $('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{t
   $('passwordResetView').classList.remove('hidden');$('newPassword').focus();return;
  }
  if(event==='SIGNED_OUT'){
-  authRunToken++;startingApp=false;clearUserScopedState();
+  authRunToken++;startingApp=false;
+  // Remove a presenca da sessao anterior mesmo quando o logout veio de outro fluxo.
+  stopUserPresence(true);
+  clearUserScopedState();
   $('app').style.display='none';$('loginView').classList.remove('hidden');$('loginView').style.display='grid';
   return;
  }
