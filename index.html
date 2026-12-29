@@ -451,6 +451,8 @@ function showPage(p){
   $('pageTitle').textContent=({dashboard:'Visão geral',patients:'Pacientes',sessions:'Sessões',finance:'Financeiro',expenses:'Despesas',recovery:'Recovery',agenda:'Agenda',clinical:'Evolução do paciente',library:'Biblioteca de exercícios',profile:'Meu perfil',backup:'Backup e portabilidade',admin:'Administração',support:'Suporte'})[p];
   $('dashboardHeader').classList.toggle('hidden',p!=='dashboard'||currentAccess?.role==='admin');
   $('dashboardNotice').classList.toggle('hidden',p!=='dashboard'||currentAccess?.role==='admin');
+  // O aviso-resumo de pendencias pertence somente a Visao geral; o aviso detalhado fica dentro da Agenda.
+  $('dashboardAgendaNotice')?.classList.toggle('hidden',p!=='dashboard'||currentAccess?.role==='admin');
   if(p==='clinical')renderClinicalPatients();
   if(p==='support'){startSupportRealtime();loadSupport();}
   else stopSupportRealtime();
@@ -1333,8 +1335,8 @@ async function loadAdminActivityHistory(){
  body.innerHTML='<tr><td colspan="5">Carregando atividades...</td></tr>';
  const {data:items,error}=await sb.rpc('get_admin_activity_history');
  if(error){body.innerHTML='<tr><td colspan="5" class="empty">Não foi possível carregar as atividades: '+esc(error.message)+'</td></tr>';return;}
- const labels={INSERT:'Criou registro',UPDATE:'Atualizou registro',DELETE:'Excluiu registro'};
- body.innerHTML=(items||[]).map(item=>`<tr><td><strong>${esc(item.actor_name||'—')}</strong><br><small class="muted">${esc(item.actor_email||'')}</small></td><td>${esc(item.action||'')}</td><td>${esc(item.area||'')}</td><td>${esc(item.record_id||'—')}</td><td>${item.occurred_at?new Date(item.occurred_at).toLocaleString('pt-BR'):'—'}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Ainda não há atividades registradas. As próximas operações aparecerão aqui.</td></tr>';
+ const labels={INSERT:'Criou registro',UPDATE:'Atualizou registro',DELETE:'Excluiu registro',SESSION_SCHEDULED:'Agendou atendimento',SESSION_REALIZED:'Registrou sessão como realizada',SESSION_CANCELLED:'Cancelou sessão agendada',SESSION_MISSED:'Registrou falta de paciente',SESSION_UPDATED:'Alterou dados de uma sessão',SESSION_DELETED:'Excluiu sessão'};
+ body.innerHTML=(items||[]).map(item=>`<tr><td><strong>${esc(item.actor_name||'—')}</strong><br><small class="muted">${esc(item.actor_email||'')}</small></td><td>${esc(labels[item.action]||item.action||'')}</td><td>${esc(item.area||'')}</td><td>${esc(item.record_id||'—')}</td><td>${item.occurred_at?new Date(item.occurred_at).toLocaleString('pt-BR'):'—'}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Ainda não há atividades registradas. As próximas operações aparecerão aqui.</td></tr>';
 }
 
 async function setProfessionalStatus(id,status){
